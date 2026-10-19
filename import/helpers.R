@@ -247,6 +247,22 @@ scores_comprehension <- function(collects_comprehension, form_type = NULL) {
     identical(as.character(form_type), "WG")
 }
 
+WORD_RESPONSE_LEVELS <- c("produces", "understands")
+
+#' Decode one long-row value after the `*_values.csv` join (ingest + validation).
+coalesce_decoded_field_value <- function(group, type, value, data_value, values_types) {
+  use_values_table <- coalesce(group, "") == "item" | type %in% values_types
+  decoded <- if (use_values_table) value else coalesce(value, data_value)
+  decoded <- na_if(str_trim(as.character(decoded)), "")
+  if (use_values_table) {
+    raw <- str_trim(as.character(data_value))
+    if (is.na(decoded) && !is.na(raw) && raw %in% WORD_RESPONSE_LEVELS) {
+      decoded <- raw
+    }
+  }
+  decoded
+}
+
 #' Map produces / understands from a response value (wordbankr conventions).
 #' Empty / NA word responses map to FALSE (not NA).
 code_produces_understands <- function(value, item_kind, collects_comprehension) {

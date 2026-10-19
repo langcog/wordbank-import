@@ -9,5 +9,7 @@ mom_ed,college,college
 mom_ed,some graduate,some_grad
 mom_ed,graduate,grad
 word,produces,1
+word,produces,produces
+word,understands,understands
 word,,0
 word,,NA

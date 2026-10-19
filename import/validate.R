@@ -163,6 +163,104 @@ validate_admin_raw <- function(administrations, raw_loc, raw_age_var) {
   )
 }
 
+#' Flag administrations with no decoded word responses (issue wordbank-import#7).
+validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
+  paths <- triplet_paths(meta, raw_root)
+  if (!file.exists(paths$fields) || !file.exists(paths$data)) {
+    return(list(skipped = TRUE, reason = "missing raw triplet"))
+  }
+  suppressMessages(
+    fields <- read_csv(paths$fields, show_col_types = FALSE, name_repair = "unique_quiet")
+  )
+  word_fields <- fields |>
+    filter(group == "item", type == "word", !is.na(field), field != "")
+  if (nrow(word_fields) == 0L) {
+    return(list(skipped = TRUE, reason = "no word fields"))
+  }
+
+  ir <- item_responses |>
+    filter(item_kind == "word", item_id %in% word_fields$field)
+  if (nrow(ir) == 0L) {
+    return(list(skipped = TRUE, reason = "no word item_responses"))
+  }
+
+  harm_by_admin <- ir |>
+    group_by(admin_row) |>
+    summarise(
+      n_answered = sum(!is.na(value) & value != ""),
+      .groups = "drop"
+    )
+  n_empty <- sum(harm_by_admin$n_answered == 0L)
+  n_total <- nrow(harm_by_admin)
+
+  suppressMessages(raw_df <- read_raw_data_csv(paths$data))
+  wcols <- intersect(word_fields$column, names(raw_df))
+  if (length(wcols) == 0L) {
+    return(list(
+      skipped = FALSE,
+      n_empty = n_empty,
+      n_total = n_total,
+      empty_frac = if (n_total) n_empty / n_total else NA_real_,
+      n_empty_with_raw_answers = NA_integer_,
+      raw_ref_cells = NA_integer_
+    ))
+  }
+
+  values_types <- character()
+  if (file.exists(paths$values)) {
+    suppressMessages(
+      values <- read_csv(paths$values, show_col_types = FALSE) |>
+        distinct() |>
+        mutate(across(c(type, value, data_value), as.character))
+    )
+    values_types <- values |>
+      filter(!is.na(type), type != "", !is.na(data_value), data_value != "") |>
+      pull(type) |>
+      unique()
+    raw_long <- raw_df |>
+      mutate(admin_row = row_number(), across(all_of(wcols), as.character)) |>
+      pivot_longer(all_of(wcols), names_to = "column", values_to = "data_value") |>
+      left_join(word_fields |> select(column, type), by = "column") |>
+      left_join(values, by = c("type", "data_value")) |>
+      mutate(
+        group = "item",
+        value = pmap_chr(
+          list(group, type, value, data_value),
+          coalesce_decoded_field_value,
+          values_types = values_types
+        )
+      )
+  } else {
+    raw_long <- raw_df |>
+      mutate(admin_row = row_number(), across(all_of(wcols), as.character)) |>
+      pivot_longer(all_of(wcols), names_to = "column", values_to = "data_value") |>
+      left_join(word_fields |> select(column, type), by = "column") |>
+      mutate(value = data_value, group = "item")
+  }
+
+  raw_by_admin <- raw_long |>
+    group_by(admin_row) |>
+    summarise(
+      n_raw_answered = sum(!is.na(value) & value != ""),
+      n_ref = sum(str_trim(as.character(data_value)) == "#REF!", na.rm = TRUE),
+      .groups = "drop"
+    )
+
+  joined <- harm_by_admin |>
+    left_join(raw_by_admin, by = "admin_row")
+  n_empty_with_raw <- sum(joined$n_answered == 0L & joined$n_raw_answered > 0L, na.rm = TRUE)
+  n_ref <- sum(raw_by_admin$n_ref, na.rm = TRUE)
+
+  list(
+    skipped = FALSE,
+    n_empty = n_empty,
+    n_total = n_total,
+    empty_frac = if (n_total) n_empty / n_total else NA_real_,
+    n_empty_with_raw_answers = n_empty_with_raw,
+    raw_ref_cells = n_ref
+  )
+}
+
 #' Compare harmonized word-item sums to raw CSV (testing.R validate_inst logic).
 #' Applies *_values.csv mapping when present (same as ingest).
 validate_inst_raw <- function(item_responses, measure, fields_loc, raw_loc, values_loc = NULL) {
@@ -205,8 +303,20 @@ validate_inst_raw <- function(item_responses, measure, fields_loc, raw_loc, valu
         distinct() |>
         mutate(across(c(type, value, data_value), as.character))
     )
+    values_types <- values |>
+      filter(!is.na(type), type != "", !is.na(data_value), data_value != "") |>
+      pull(type) |>
+      unique()
     raw_long <- raw_long |>
-      left_join(values, by = join_by(type_ == type, data_value))
+      left_join(values, by = join_by(type_ == type, data_value)) |>
+      mutate(
+        group = "item",
+        value = pmap_chr(
+          list(group, type_, value, data_value),
+          coalesce_decoded_field_value,
+          values_types = values_types
+        )
+      )
     raw_id <- raw_long |>
       filter(!is.na(item_id)) |>
       group_by(item_id) |>
@@ -259,6 +369,7 @@ validate_triplet <- function(meta, new_parts, raw_root, triplet_ranges = NULL, m
   inst_res <- validate_inst_raw(
     sliced$item_responses, measure, fields_loc, raw_loc
   )
+  word_cov <- validate_word_admin_coverage(sliced$item_responses, meta, raw_root)
 
   list(
     label = label,
@@ -267,7 +378,8 @@ validate_triplet <- function(meta, new_parts, raw_root, triplet_ranges = NULL, m
     measure = measure,
     sliced = sliced,
     admin = admin_res,
-    inst = inst_res
+    inst = inst_res,
+    word_coverage = word_cov
   )
 }
 
@@ -310,6 +422,26 @@ validate_imports <- function(
         "{res$inst$n_diff} item(s)"
       )
       if (stop_on_fail) stop(validation_error(msg, res)) else warning(msg, call. = FALSE)
+    }
+    wc <- res$word_coverage
+    if (!is.null(wc) && !isTRUE(wc$skipped)) {
+      if (isTRUE(wc$n_empty_with_raw_answers > 0L)) {
+        msg <- glue(
+          "Word response decode failure in {res$label}: ",
+          "{wc$n_empty_with_raw_answers} admin(s) have raw answers but no decoded value ",
+          "({wc$n_empty}/{wc$n_total} empty overall)"
+        )
+        if (stop_on_fail) stop(validation_error(msg, res)) else warning(msg, call. = FALSE)
+      } else if (
+        isTRUE(wc$n_empty == wc$n_total) &&
+          isTRUE(wc$raw_ref_cells > 0L)
+      ) {
+        msg <- glue(
+          "All word item responses empty in {res$label} but raw has ",
+          "{wc$raw_ref_cells} #REF! cell(s) — fix source export"
+        )
+        if (stop_on_fail) stop(validation_error(msg, res)) else warning(msg, call. = FALSE)
+      }
     }
 
     res

@@ -243,10 +243,10 @@ ingest_triplet <- function(
     left_join(df_values, by = c("type", "data_value")) |>
     filter(!is.na(field), field != "") |>
     mutate(
-      value = if_else(
-        coalesce(group, "") == "item" | type %in% .env$values_types,
-        value,
-        coalesce(value, data_value)
+      value = pmap_chr(
+        list(group, type, value, data_value),
+        coalesce_decoded_field_value,
+        values_types = values_types
       )
     )
 
