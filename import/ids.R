@@ -206,7 +206,7 @@ export_item_responses_with_ids <- function(
     slug <- item_response_slug(src$language, src$form)
     path <- file.path(export_dir, paste0(slug, ".csv"))
     append <- slug %in% slug_written
-    write_csv(out, path, na = "", append = append)
+    write_item_responses_csv(out, path, append = append)
     slug_written <- c(slug_written, slug)
     written_files <- c(written_files, path)
     total_rows <- total_rows + nrow(out)

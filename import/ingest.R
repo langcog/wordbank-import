@@ -104,7 +104,7 @@ item_response_sources_from_results <- function(results, spill_dir) {
       spill_dir,
       paste0(slug, "_", rows$language[[1]], "_", rows$form[[1]], ".csv")
     )
-    write_csv(res$item_responses, path, na = "")
+    write_item_responses_csv(res$item_responses, path)
     tibble(
       path = path,
       dataset_name = rows$dataset_name[[1]],
@@ -214,17 +214,15 @@ ingest_triplet <- function(
   df_fields <- read_csv(fields_file, show_col_types = FALSE,
                         name_repair = "unique_quiet") |>
     mutate(across(everything(), as.character))
-  df_values <- read_csv(values_file, show_col_types = FALSE,
-                        name_repair = "unique_quiet") |>
-    distinct() |>
-    mutate(across(c(type, value, data_value), as.character))
+  df_values <- read_values_csv(values_file)
   values_types <- df_values |>
     filter(!is.na(type), type != "", !is.na(data_value), data_value != "") |>
     pull(type) |>
     unique()
   collects_comprehension <- scores_comprehension(
     values_collects_comprehension(df_values),
-    meta$form_type
+    meta$form_type,
+    meta$form
   )
 
   if ("data_id" %in% names(df_data)) {
@@ -240,6 +238,7 @@ ingest_triplet <- function(
     ) |>
     pivot_longer(-admin_row, names_to = "column", values_to = "data_value") |>
     left_join(df_fields, by = "column") |>
+    restore_blank_negative_keys(df_values) |>
     left_join(df_values, by = c("type", "data_value")) |>
     filter(!is.na(field), field != "") |>
     mutate(
@@ -323,8 +322,7 @@ ingest_triplet <- function(
 
   item_long <- df_long |>
     filter(coalesce(group, "") == "item" | str_starts(field, "item_")) |>
-    select(admin_row, item_id = field, value, item_kind_field = type) |>
-    mutate(value = na_if(value, ""))
+    select(admin_row, item_id = field, value, item_kind_field = type)
 
   pu <- code_produces_understands(
     item_long$value,
@@ -371,11 +369,15 @@ ingest_triplet <- function(
     filter(item_kind == "word") |>
     group_by(admin_row) |>
     summarise(
-      production = sum(produces, na.rm = TRUE),
+      production = if (all(is.na(produces))) NA_integer_ else {
+        as.integer(sum(produces, na.rm = TRUE))
+      },
       comprehension = if (.env$collects_comprehension) {
-        sum(understands, na.rm = TRUE)
+        if (all(is.na(understands))) NA_integer_ else {
+          as.integer(sum(understands, na.rm = TRUE))
+        }
       } else {
-        NA_real_
+        NA_integer_
       },
       .groups = "drop"
     )
@@ -398,9 +400,9 @@ ingest_triplet <- function(
       language = meta$language,
       form = meta$form,
       form_type = meta$form_type,
-      production = as.integer(coalesce(production, 0L)),
+      production = as.integer(production),
       comprehension = if (.env$collects_comprehension) {
-        as.integer(coalesce(comprehension, 0L))
+        as.integer(comprehension)
       } else {
         rep(NA_integer_, n())
       },
@@ -609,7 +611,12 @@ ingest_dataset_group <- function(
 write_harmonized <- function(result, out_dir) {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   iwalk(result[HARMONIZED_DATASET_TABLES], \(df, nm) {
-    write_csv(df, file.path(out_dir, paste0(nm, ".csv")), na = "")
+    path <- file.path(out_dir, paste0(nm, ".csv"))
+    if (nm == "item_responses") {
+      write_item_responses_csv(df, path)
+    } else {
+      write_csv(df, path, na = "")
+    }
   })
   if (!is.null(result$triplet_ranges)) {
     write_csv(

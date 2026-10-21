@@ -15,6 +15,39 @@ drop_all_na_rows <- function(df) {
     filter(!if_all(everything(), is_blank_cell))
 }
 
+#' Read `*_values.csv`, keeping an explicit blank `value` (asked, not known).
+read_values_csv <- function(path) {
+  read_csv(
+    path,
+    show_col_types = FALSE,
+    na = "NA",
+    name_repair = "unique_quiet"
+  ) |>
+    distinct() |>
+    mutate(across(any_of(c("type", "value", "data_value")), as.character))
+}
+
+#' Types whose values table maps a blank cell to an asked-negative (`value == ""`).
+blank_negative_types <- function(values) {
+  values |>
+    filter(data_value == "", value == "") |>
+    distinct(type) |>
+    pull(type)
+}
+
+#' Raw blanks are read as NA, so they miss a values key of `data_value == ""`.
+#' Put that key back for types that define the blank as an asked-negative.
+restore_blank_negative_keys <- function(df, values, type_col = "type") {
+  types <- blank_negative_types(values)
+  if (!length(types) || !type_col %in% names(df)) return(df)
+  df |>
+    mutate(data_value = if_else(
+      is.na(data_value) & .data[[type_col]] %in% types,
+      "",
+      data_value
+    ))
+}
+
 #' Read a raw `*_data.csv`, treating blank strings as NA and dropping empty rows.
 read_raw_data_csv <- function(path, ...) {
   read_csv(
@@ -242,21 +275,26 @@ values_collects_comprehension <- function(df_values) {
   "understands" %in% word_vals
 }
 
-scores_comprehension <- function(collects_comprehension, form_type = NULL) {
+scores_comprehension <- function(collects_comprehension, form_type = NULL, form = NULL) {
   isTRUE(collects_comprehension) ||
-    identical(as.character(form_type), "WG")
+    identical(as.character(form_type), "WG") ||
+    identical(as.character(form), "WS Extended")
 }
 
 WORD_RESPONSE_LEVELS <- c("produces", "understands")
 
 #' Decode one long-row value after the `*_values.csv` join (ingest + validation).
+#' Item value `""` is an asked negative; NA is missing. Other fields still collapse `""` to NA.
 coalesce_decoded_field_value <- function(group, type, value, data_value, values_types) {
   use_values_table <- coalesce(group, "") == "item" | type %in% values_types
   decoded <- if (use_values_table) value else coalesce(value, data_value)
-  decoded <- na_if(str_trim(as.character(decoded)), "")
+  decoded <- str_trim(as.character(decoded))
+  if (coalesce(group, "") != "item") {
+    decoded <- na_if(decoded, "")
+  }
   if (use_values_table) {
     raw <- str_trim(as.character(data_value))
-    if (is.na(decoded) && !is.na(raw) && raw %in% WORD_RESPONSE_LEVELS) {
+    if (is.na(decoded) && !is.na(raw) && nzchar(raw) && raw %in% WORD_RESPONSE_LEVELS) {
       decoded <- raw
     }
   }
@@ -264,23 +302,48 @@ coalesce_decoded_field_value <- function(group, type, value, data_value, values_
 }
 
 #' Map produces / understands from a response value (wordbankr conventions).
-#' Empty / NA word responses map to FALSE (not NA).
+#' `""` is asked-negative (FALSE). NA is missing (NA), not a real zero.
 code_produces_understands <- function(value, item_kind, collects_comprehension) {
   is_word <- item_kind == "word"
   score_comp <- isTRUE(collects_comprehension)
-  empty <- is.na(value) | value == ""
+  missing <- is.na(value)
+  negative <- !missing & value == ""
   tibble(
     produces = case_when(
-      !is_word ~ NA,
-      empty ~ FALSE,
+      !is_word | missing ~ NA,
+      negative ~ FALSE,
       TRUE ~ value == "produces"
     ),
     understands = case_when(
-      !score_comp | !is_word ~ NA,
-      empty ~ FALSE,
+      !score_comp | !is_word | missing ~ NA,
+      negative ~ FALSE,
       TRUE ~ value %in% c("understands", "produces")
     )
   )
+}
+
+#' CSV writes `""` and NA as the same empty cell. For words, FALSE vs NA
+#' `produces` / `understands` still tells them apart after a round-trip.
+restore_negative_word_values <- function(df) {
+  if (!all(c("value", "produces", "item_kind") %in% names(df))) {
+    return(df)
+  }
+  if (!"understands" %in% names(df)) {
+    df$understands <- NA
+  }
+  df |>
+    mutate(
+      value = if_else(
+        is.na(value) & item_kind == "word" & !is.na(produces) & !produces &
+          (is.na(understands) | !understands),
+        "",
+        as.character(value)
+      )
+    )
+}
+
+write_item_responses_csv <- function(df, path, append = FALSE) {
+  write_csv(df, path, na = "", append = append, quote = "all")
 }
 
 #' Read an instrument definition CSV.
@@ -405,7 +468,7 @@ cast_harmonized_table <- function(df, table) {
       df,
       chr = c("study_internal_id", "dataset_origin_name", "health_condition_name")
     ),
-    item_responses = cast_cols(
+    item_responses = restore_negative_word_values(cast_cols(
       df,
       chr = c(
         "study_internal_id", "dataset_name", "dataset_origin_name", "language", "form",
@@ -413,7 +476,7 @@ cast_harmonized_table <- function(df, table) {
       ),
       int = "admin_row",
       lgl = c("produces", "understands")
-    ),
+    )),
     items = cast_cols(
       df,
       chr = c(

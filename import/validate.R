@@ -35,8 +35,7 @@ read_values_collects_comprehension <- function(values_path) {
     return(FALSE)
   }
   suppressMessages(
-    df <- read_csv(values_path, show_col_types = FALSE) |>
-      mutate(across(c(type, value, data_value), as.character))
+    df <- read_values_csv(values_path)
   )
   values_collects_comprehension(df)
 }
@@ -209,9 +208,7 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
   values_types <- character()
   if (file.exists(paths$values)) {
     suppressMessages(
-      values <- read_csv(paths$values, show_col_types = FALSE) |>
-        distinct() |>
-        mutate(across(c(type, value, data_value), as.character))
+      values <- read_values_csv(paths$values)
     )
     values_types <- values |>
       filter(!is.na(type), type != "", !is.na(data_value), data_value != "") |>
@@ -220,7 +217,9 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
     raw_long <- raw_df |>
       mutate(admin_row = row_number(), across(all_of(wcols), as.character)) |>
       pivot_longer(all_of(wcols), names_to = "column", values_to = "data_value") |>
+      select(admin_row, column, data_value) |>
       left_join(word_fields |> select(column, type), by = "column") |>
+      restore_blank_negative_keys(values) |>
       left_join(values, by = c("type", "data_value")) |>
       mutate(
         group = "item",
@@ -234,6 +233,7 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
     raw_long <- raw_df |>
       mutate(admin_row = row_number(), across(all_of(wcols), as.character)) |>
       pivot_longer(all_of(wcols), names_to = "column", values_to = "data_value") |>
+      select(admin_row, column, data_value) |>
       left_join(word_fields |> select(column, type), by = "column") |>
       mutate(value = data_value, group = "item")
   }
@@ -292,6 +292,7 @@ validate_inst_raw <- function(item_responses, measure, fields_loc, raw_loc, valu
     mutate(across(all_of(word_cols), as.character)) |>
     pivot_longer(cols = all_of(word_cols), names_to = "column", values_to = "data_value") |>
     mutate(data_value = as.character(data_value)) |>
+    select(column, data_value) |>
     left_join(
       fields |> select(column, item_id = field, type_ = type),
       by = "column"
@@ -299,15 +300,14 @@ validate_inst_raw <- function(item_responses, measure, fields_loc, raw_loc, valu
 
   if (file.exists(values_loc)) {
     suppressMessages(
-      values <- read_csv(values_loc, show_col_types = FALSE) |>
-        distinct() |>
-        mutate(across(c(type, value, data_value), as.character))
+      values <- read_values_csv(values_loc)
     )
     values_types <- values |>
       filter(!is.na(type), type != "", !is.na(data_value), data_value != "") |>
       pull(type) |>
       unique()
     raw_long <- raw_long |>
+      restore_blank_negative_keys(values, type_col = "type_") |>
       left_join(values, by = join_by(type_ == type, data_value)) |>
       mutate(
         group = "item",
@@ -344,7 +344,8 @@ validate_inst_raw <- function(item_responses, measure, fields_loc, raw_loc, valu
 }
 
 #' Validate one manifest triplet against its raw CSV files.
-validate_triplet <- function(meta, new_parts, raw_root, triplet_ranges = NULL, manifest = NULL) {
+validate_triplet <- function(meta, new_parts, raw_root, triplet_ranges = NULL, 
+                             manifest = NULL, coverage = FALSE) {
   paths <- triplet_paths(meta, raw_root)
   raw_loc <- paths$data
   fields_loc <- paths$fields
@@ -352,7 +353,8 @@ validate_triplet <- function(meta, new_parts, raw_root, triplet_ranges = NULL, m
   values_path <- str_replace(raw_loc, "_data\\.csv$", "_values.csv")
   collects_comprehension <- scores_comprehension(
     read_values_collects_comprehension(values_path),
-    meta$form_type
+    meta$form_type,
+    meta$form
   )
   measure <- default_measure(meta$form_type, collects_comprehension)
 
@@ -369,7 +371,8 @@ validate_triplet <- function(meta, new_parts, raw_root, triplet_ranges = NULL, m
   inst_res <- validate_inst_raw(
     sliced$item_responses, measure, fields_loc, raw_loc
   )
-  word_cov <- validate_word_admin_coverage(sliced$item_responses, meta, raw_root)
+  word_cov <- NULL
+  if (coverage) word_cov <- validate_word_admin_coverage(sliced$item_responses, meta, raw_root)
 
   list(
     label = label,
