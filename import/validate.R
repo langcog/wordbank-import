@@ -208,7 +208,8 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
   values_types <- character()
   if (file.exists(paths$values)) {
     suppressMessages(
-      values <- read_values_csv(paths$values)
+      values <- read_values_csv(paths$values) |>
+        mutate(.values_hit = TRUE)
     )
     values_types <- values |>
       filter(!is.na(type), type != "", !is.na(data_value), data_value != "") |>
@@ -219,7 +220,6 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
       pivot_longer(all_of(wcols), names_to = "column", values_to = "data_value") |>
       select(admin_row, column, data_value) |>
       left_join(word_fields |> select(column, type), by = "column") |>
-      restore_blank_negative_keys(values) |>
       left_join(values, by = c("type", "data_value")) |>
       mutate(
         group = "item",
@@ -228,7 +228,8 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
           coalesce_decoded_field_value,
           values_types = values_types
         )
-      )
+      ) |>
+      fill_unmarked_item_blanks()
   } else {
     raw_long <- raw_df |>
       mutate(admin_row = row_number(), across(all_of(wcols), as.character)) |>
@@ -307,7 +308,6 @@ validate_inst_raw <- function(item_responses, measure, fields_loc, raw_loc, valu
       pull(type) |>
       unique()
     raw_long <- raw_long |>
-      restore_blank_negative_keys(values, type_col = "type_") |>
       left_join(values, by = join_by(type_ == type, data_value)) |>
       mutate(
         group = "item",

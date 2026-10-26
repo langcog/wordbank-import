@@ -214,7 +214,8 @@ ingest_triplet <- function(
   df_fields <- read_csv(fields_file, show_col_types = FALSE,
                         name_repair = "unique_quiet") |>
     mutate(across(everything(), as.character))
-  df_values <- read_values_csv(values_file)
+  df_values <- read_values_csv(values_file) |>
+    mutate(.values_hit = TRUE)
   values_types <- df_values |>
     filter(!is.na(type), type != "", !is.na(data_value), data_value != "") |>
     pull(type) |>
@@ -238,7 +239,6 @@ ingest_triplet <- function(
     ) |>
     pivot_longer(-admin_row, names_to = "column", values_to = "data_value") |>
     left_join(df_fields, by = "column") |>
-    restore_blank_negative_keys(df_values) |>
     left_join(df_values, by = c("type", "data_value")) |>
     filter(!is.na(field), field != "") |>
     mutate(
@@ -247,7 +247,9 @@ ingest_triplet <- function(
         coalesce_decoded_field_value,
         values_types = values_types
       )
-    )
+    ) |>
+    fill_unmarked_item_blanks() |>
+    select(-any_of(".values_hit"))
 
   demog_wide <- df_long |>
     filter(coalesce(group, "") != "item", !str_starts(field, "item_")) |>

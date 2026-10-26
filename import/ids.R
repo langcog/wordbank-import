@@ -874,13 +874,33 @@ upload_to_redivis <- function(
     tb <- ds$table(tname)
     if (!tb$exists()) tb$create()
     tb$update(upload_merge_strategy = strategy)
-    tb$upload(basename(path))$create(
-      content = path,
-      type = "delimited",
+    content <- path
+    type <- "delimited"
+    upload_name <- basename(path)
+    if (tname == "item_responses") {
+      content <- item_responses_csv_to_parquet(path)
+      on.exit(unlink(content), add = TRUE)
+      type <- "parquet"
+      upload_name <- str_replace(upload_name, "\\.csv$", ".parquet")
+    }
+    tb$upload(upload_name)$create(
+      content = content,
+      type = type,
       replace_on_conflict = TRUE,
       wait_for_finish = TRUE,
       raise_on_fail = TRUE
     )
+  }
+
+  # A replace keeps every upload already on this version. Drop the delimited
+  # item-response files or their empty strings are loaded again as null.
+  remove_item_response_uploads <- function() {
+    tb <- ds$table("item_responses")
+    if (!tb$exists()) return(invisible())
+    for (u in tb$list_uploads()) {
+      message("removing previous item_responses upload: ", u$name)
+      u$delete()
+    }
   }
 
   if (mode == "append") {
@@ -908,6 +928,7 @@ upload_to_redivis <- function(
       upload_csv(nm, path, "replace")
     }
     if ("item_responses" %in% tables) {
+      remove_item_response_uploads()
       resp_dir <- file.path(export_dir, "item_responses")
       resp_files <- list.files(resp_dir, full.names = TRUE)
       for (f in resp_files) {

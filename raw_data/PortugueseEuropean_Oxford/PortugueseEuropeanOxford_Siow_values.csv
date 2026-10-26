@@ -1,4 +1,4 @@
-type,value,data_value
+﻿type,value,data_value
 sex,M,Male
 sex,F,Female
 mom_ed,primary,No qualifications
@@ -14,4 +14,4 @@ mom_ed,graduate,a Postgraduate Degree
 mom_ed,,NA
 word,produces,C/D
 word,understands,C
-word,,N�o
+word,,Não

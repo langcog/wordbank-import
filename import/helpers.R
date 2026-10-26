@@ -15,50 +15,67 @@ drop_all_na_rows <- function(df) {
     filter(!if_all(everything(), is_blank_cell))
 }
 
-#' Read `*_values.csv`, keeping an explicit blank `value` (asked, not known).
+#' Read `*_values.csv`. A blank `value` is an asked-negative. The token `NA` in
+#' `value` is missing. The same token in `data_value` is a code, so it stays.
 read_values_csv <- function(path) {
   read_csv(
     path,
     show_col_types = FALSE,
-    na = "NA",
+    col_types = cols(.default = col_character()),
+    na = character(),
     name_repair = "unique_quiet"
   ) |>
     distinct() |>
-    mutate(across(any_of(c("type", "value", "data_value")), as.character))
+    mutate(
+      across(any_of(c("type", "value", "data_value")), as.character),
+      value = na_if(value, "NA")
+    )
 }
 
-#' Types whose values table maps a blank cell to an asked-negative (`value == ""`).
-blank_negative_types <- function(values) {
-  values |>
-    filter(data_value == "", value == "") |>
-    distinct(type) |>
-    pull(type)
+#' A numeric column's blanks must stay `""`. readr's numeric guess turns them into NA.
+#' Non-blank numbers are rewritten the way `as.character(as.numeric())` would.
+normalize_numeric_token <- function(x) {
+  keep <- is.na(x) | x == "" | x %in% c("NA", "N/A")
+  if (all(keep)) return(x)
+  num <- suppressWarnings(as.numeric(x))
+  if (any(is.na(num) & !keep)) return(x)
+  x[!keep] <- as.character(num[!keep])
+  x
 }
 
-#' Raw blanks are read as NA, so they miss a values key of `data_value == ""`.
-#' Put that key back for types that define the blank as an asked-negative.
-restore_blank_negative_keys <- function(df, values, type_col = "type") {
-  types <- blank_negative_types(values)
-  if (!length(types) || !type_col %in% names(df)) return(df)
-  df |>
-    mutate(data_value = if_else(
-      is.na(data_value) & .data[[type_col]] %in% types,
-      "",
-      data_value
-    ))
-}
-
-#' Read a raw `*_data.csv`, treating blank strings as NA and dropping empty rows.
+#' Read a raw `*_data.csv` as text. Blank cells stay `""`. The token `NA` stays
+#' the token, so it can match a `data_value` of `NA` in the values file.
 read_raw_data_csv <- function(path, ...) {
   read_csv(
     path,
     show_col_types = FALSE,
-    na = c("", "NA", "N/A"),
+    col_types = cols(.default = col_character()),
+    na = character(),
     guess_max = 3000,
     name_repair = "unique_quiet",
     ...
   ) |>
+    mutate(across(everything(), normalize_numeric_token)) |>
     drop_all_na_rows()
+}
+
+# Old Wordbank importer (`import_dataset_helper.py`): an unmapped token in this
+# set is missing. A values-file row for that token still wins.
+MISSING_VALUE_TOKENS <- c(
+  "", "na", "n/a", "99", "?", "missing", "null", "#null!", "unknown/other"
+)
+
+fill_unmarked_item_blanks <- function(df) {
+  if (!all(c("data_value", "value") %in% names(df))) return(df)
+  hit <- if (".values_hit" %in% names(df)) !is.na(df$.values_hit) else rep(FALSE, nrow(df))
+  is_item <- if ("group" %in% names(df)) coalesce(df$group, "") == "item" else rep(TRUE, nrow(df))
+  is_word <- if ("type" %in% names(df)) coalesce(df$type, "") == "word" else rep(TRUE, nrow(df))
+  raw <- str_to_lower(str_trim(as.character(df$data_value)))
+  raw[is.na(raw)] <- ""
+  unmarked <- is_item & is_word & !hit & raw %in% MISSING_VALUE_TOKENS
+  df$value[unmarked] <- NA_character_
+  df$value[!is.na(df$value) & df$value == "NA" & is_item] <- NA_character_
+  df
 }
 
 DATASET_GROUP_COLS <- c(
@@ -290,7 +307,7 @@ coalesce_decoded_field_value <- function(group, type, value, data_value, values_
   decoded <- if (use_values_table) value else coalesce(value, data_value)
   decoded <- str_trim(as.character(decoded))
   if (coalesce(group, "") != "item") {
-    decoded <- na_if(decoded, "")
+    decoded <- na_if(na_if(decoded, ""), "NA")
   }
   if (use_values_table) {
     raw <- str_trim(as.character(data_value))
@@ -322,8 +339,8 @@ code_produces_understands <- function(value, item_kind, collects_comprehension) 
   )
 }
 
-#' CSV writes `""` and NA as the same empty cell. For words, FALSE vs NA
-#' `produces` / `understands` still tells them apart after a round-trip.
+#' Put `""` back on asked-negative words. A false response is an empty string;
+#' only a missing response stays NA.
 restore_negative_word_values <- function(df) {
   if (!all(c("value", "produces", "item_kind") %in% names(df))) {
     return(df)
@@ -343,7 +360,29 @@ restore_negative_word_values <- function(df) {
 }
 
 write_item_responses_csv <- function(df, path, append = FALSE) {
-  write_csv(df, path, na = "", append = append, quote = "all")
+  # `""` is a false response. The token NA is missing.
+  write_csv(df, path, na = "NA", append = append, quote = "all")
+}
+
+#' Parquet keeps `""` and null distinct. A delimited Redivis upload does not.
+item_responses_csv_to_parquet <- function(path) {
+  df <- read_csv(
+    path,
+    show_col_types = FALSE,
+    na = "NA",
+    col_types = cols(
+      instrument_id = col_integer(),
+      data_id = col_integer(),
+      produces = col_logical(),
+      understands = col_logical(),
+      .default = col_character()
+    )
+  )
+  dest <- tempfile(fileext = ".parquet")
+  arrow::write_parquet(df, dest)
+  rm(df)
+  gc(verbose = FALSE)
+  dest
 }
 
 #' Read an instrument definition CSV.

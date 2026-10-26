@@ -34,15 +34,15 @@ starting_to_talk,sometimes,s
 starting_to_talk,often,o
 word,produces,2
 word,understands,1
-word,,0
+word,,
 gestures_first,not yet,n
 gestures_first,sometimes,s
 gestures_first,often,o
 gestures_games,yes,1
-gestures_games,no,0
+gestures_games,no,
 gestures_objects,yes,1
-gestures_objects,no,0
+gestures_objects,no,
 gestures_parent,yes,1
-gestures_parent,no,0
+gestures_parent,no,
 gestures_adult,yes,1
-gestures_adult,no,0
+gestures_adult,no,
