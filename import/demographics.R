@@ -402,6 +402,27 @@ format_demog_value <- function(x) {
   as.character(x)
 }
 
+#' Values of a context column for one child's rows (several forms -> "WG;WS").
+demog_group_context <- function(grp, ctx, col) {
+  if (!col %in% names(grp)) return(ctx[[col]])
+  paste(sort(unique(as.character(grp[[col]]))), collapse = ";")
+}
+
+#' admin_row list for a mismatch log; prefixed by form when rows span forms,
+#' since admin_row restarts at 1 in each manifest group.
+demog_admin_rows <- function(grp) {
+  if (!"form" %in% names(grp) || n_distinct(grp$form) < 2L) {
+    return(paste(sort(unique(grp$admin_row)), collapse = ","))
+  }
+  grp |>
+    distinct(form, admin_row) |>
+    arrange(form, admin_row) |>
+    summarise(rows = paste(admin_row, collapse = ","), .by = form) |>
+    mutate(rows = paste0(form, ":", rows)) |>
+    pull(rows) |>
+    paste(collapse = "; ")
+}
+
 #' Collapse inconsistent child demographics across longitudinal visits.
 #'
 #' Rules:
@@ -438,21 +459,25 @@ canonicalize_administration_demographics <- function(
     origin <- grp$dataset_origin_name[[1]]
     key <- paste(origin, sid, sep = "\t")
     canonical[[key]] <- list()
+    grp_ctx <- map(
+      set_names(c("dataset_name", "language", "form")),
+      \(col) demog_group_context(grp, ctx, col)
+    )
+    admin_rows <- demog_admin_rows(grp)
 
     for (field in demo_cols) {
       vals <- grp[[field]]
       formatted <- map_chr(vals, format_demog_value)
       non_empty <- formatted[!is_empty_demog(formatted)]
       distinct <- unique(non_empty)
-      admin_rows <- paste(sort(unique(grp$admin_row)), collapse = ",")
 
       if (field %in% strict_cols) {
         if (length(distinct) > 1L) {
           mismatch_rows[[length(mismatch_rows) + 1L]] <- tibble(
-            dataset_name = ctx$dataset_name,
+            dataset_name = grp_ctx$dataset_name,
             dataset_origin_name = origin,
-            language = ctx$language,
-            form = ctx$form,
+            language = grp_ctx$language,
+            form = grp_ctx$form,
             study_internal_id = sid,
             field = field,
             severity = "error",
@@ -472,10 +497,10 @@ canonicalize_administration_demographics <- function(
         if (length(distinct) > 1L) {
           chosen <- caregiver_education_max(distinct)
           mismatch_rows[[length(mismatch_rows) + 1L]] <- tibble(
-            dataset_name = ctx$dataset_name,
+            dataset_name = grp_ctx$dataset_name,
             dataset_origin_name = origin,
-            language = ctx$language,
-            form = ctx$form,
+            language = grp_ctx$language,
+            form = grp_ctx$form,
             study_internal_id = sid,
             field = field,
             severity = "warning",
@@ -563,6 +588,62 @@ write_demog_mismatches <- function(mismatches, path = "export/demog_mismatch.csv
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   write_csv(mismatches, path, na = "")
   invisible(path)
+}
+
+#' Canonicalize demographics for children seen in more than one form of the
+#' same origin dataset (e.g. Marchman_TL2 WG + WS). Manifest groups are split by
+#' form, so the per-group pass never compares WG with WS. A disagreement there
+#' would otherwise give one child two child_ids. Same rules as
+#' `canonicalize_administration_demographics()`.
+#'
+#' @return List with updated `new_parts` and the cross-form `mismatches`.
+canonicalize_cross_form_demographics <- function(new_parts, stop_on_fail = TRUE) {
+  admins <- new_parts$administrations
+  none <- list(new_parts = new_parts, mismatches = empty_demog_mismatches())
+  if (is.null(admins) || nrow(admins) == 0L) return(none)
+
+  # Children in several forms, plus any child with conflicting values (groups
+  # loaded from harmonized_data/ skip the per-group pass).
+  multi <- admins |>
+    summarise(
+      n_forms = n_distinct(form),
+      across(all_of(CHILD_DEMO_COLS), \(x) n_distinct(x[!is_empty_demog(x)]) > 1L),
+      .by = c(dataset_origin_name, study_internal_id)
+    ) |>
+    filter(n_forms > 1L | if_any(all_of(CHILD_DEMO_COLS))) |>
+    select(dataset_origin_name, study_internal_id)
+  if (nrow(multi) == 0L) return(none)
+
+  child_key <- \(df) paste(df$dataset_origin_name, df$study_internal_id, sep = "\t")
+  hit <- child_key(admins) %in% child_key(multi)
+
+  canon <- tryCatch(
+    canonicalize_administration_demographics(
+      admins[hit, ],
+      tibble(dataset_name = NA_character_, language = NA_character_, form = NA_character_),
+      stop_on_fail = stop_on_fail
+    ),
+    demographic_conflict_error = function(e) {
+      write_demog_mismatches(e$mismatches)
+      stop(e)
+    }
+  )
+  admins[hit, ] <- canon$administrations
+  new_parts$administrations <- admins
+
+  children <- new_parts$children
+  child_hit <- child_key(children) %in% child_key(multi)
+  canon_demo <- admins[hit, ] |>
+    distinct(dataset_origin_name, study_internal_id, across(all_of(CHILD_DEMO_COLS)))
+  fixed <- children[child_hit, ] |>
+    distinct(dataset_origin_name, study_internal_id, .keep_all = TRUE) |>
+    select(-all_of(CHILD_DEMO_COLS)) |>
+    left_join(canon_demo, by = c("dataset_origin_name", "study_internal_id"))
+  new_parts$children <- bind_rows(children[!child_hit, ], fixed) |>
+    select(all_of(names(children))) |>
+    distinct(across(all_of(CHILD_KEY_COLS)), .keep_all = TRUE)
+
+  list(new_parts = new_parts, mismatches = canon$mismatches)
 }
 
 #' Fail when administrations lack a study_internal_id.

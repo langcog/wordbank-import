@@ -9,6 +9,10 @@ race,,
 race,W,W
 race,O,O
 race,O,P
+race,O,A/W
+race,O,A/W/B
+race,O,M
+race,O,W/AI
 mom_ed,primary,6
 mom_ed,primary,7
 mom_ed,primary,8

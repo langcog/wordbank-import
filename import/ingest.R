@@ -212,7 +212,7 @@ ingest_triplet <- function(
 
   df_data <- read_raw_data_csv(data_file)
   df_fields <- read_csv(fields_file, show_col_types = FALSE,
-                        name_repair = "unique_quiet") |>
+                        name_repair = "check_unique") |>
     mutate(across(everything(), as.character))
   df_values <- read_values_csv(values_file) |>
     mutate(.values_hit = TRUE)
@@ -500,7 +500,8 @@ ingest_dataset_group <- function(
     stop_on_fail = TRUE,
     keep_intermediates = FALSE,
     skip_processed = FALSE,
-    out_harm = NULL
+    out_harm = NULL,
+    stop_on_demog_conflict = TRUE
 ) {
   meta_rows <- as_tibble(meta_rows)
   if (!"manifest_row" %in% names(meta_rows)) {
@@ -570,7 +571,7 @@ ingest_dataset_group <- function(
     canonicalize_administration_demographics(
       out$administrations,
       meta_rows |> select(dataset_name, dataset_origin_name, language, form),
-      stop_on_fail = stop_on_fail
+      stop_on_fail = stop_on_demog_conflict
     ),
     demographic_conflict_error = function(e) {
       if (nrow(e$mismatches) > 0L) write_demog_mismatches(e$mismatches)
@@ -689,7 +690,12 @@ read_harmonized <- function(
     if (!file.exists(path)) {
       stop("Missing harmonized table: ", path)
     }
-    df <- cast_harmonized_table(read_csv(path, show_col_types = FALSE), nm)
+    raw <- if (nm == "item_responses") {
+      read_item_responses_csv(path)
+    } else {
+      read_csv(path, show_col_types = FALSE)
+    }
+    df <- cast_harmonized_table(raw, nm)
     if (nm %in% c("children", "administrations")) {
       df <- normalize_demographic_columns(df)
     }
@@ -767,7 +773,13 @@ load_harmonized_group <- function(
 }
 
 #' Load all harmonized dataset groups for a manifest without re-ingesting raw CSVs.
-load_ingested_manifest <- function(manifest, out_harm, raw_root = NULL, categories = NULL) {
+load_ingested_manifest <- function(
+    manifest,
+    out_harm,
+    raw_root = NULL,
+    categories = NULL,
+    stop_on_demog_conflict = TRUE
+) {
   stopifnot("manifest_row" %in% names(manifest))
   groups <- split_manifest(manifest)
   results <- map(
@@ -775,6 +787,10 @@ load_ingested_manifest <- function(manifest, out_harm, raw_root = NULL, categori
     \(rows) load_harmonized_group(rows, out_harm, raw_root, categories)
   )
   out <- combine_ingest_results(results)
+  cross <- canonicalize_cross_form_demographics(out$new_parts, stop_on_demog_conflict)
+  out$new_parts <- cross$new_parts
+  out$demog_mismatches <- cross$mismatches
+  if (nrow(cross$mismatches) > 0L) write_demog_mismatches(cross$mismatches)
   out$item_response_sources <- item_response_sources_from_groups(groups, out_harm)
   out$new_parts$items <- dedupe_items(out$new_parts$items)
   out$new_parts$instrument <- build_instrument_table(manifest, out$new_parts$items)
@@ -794,7 +810,8 @@ ingest_all_manifest <- function(
     validate = TRUE,
     stop_on_fail = TRUE,
     keep_intermediates = FALSE,
-    skip_processed = FALSE
+    skip_processed = FALSE,
+    stop_on_demog_conflict = TRUE
 ) {
   if (skip_processed && is.null(out_harm)) {
     stop("out_harm is required when skip_processed = TRUE")
@@ -811,7 +828,8 @@ ingest_all_manifest <- function(
       stop_on_fail = stop_on_fail,
       keep_intermediates = keep_intermediates,
       skip_processed = skip_processed,
-      out_harm = out_harm
+      out_harm = out_harm,
+      stop_on_demog_conflict = stop_on_demog_conflict
     )
     if (!is.null(out_harm) && !isTRUE(res$skipped)) {
       write_harmonized(res, harmonized_out_dir(rows, out_harm))
@@ -826,6 +844,8 @@ ingest_all_manifest <- function(
   })
 
   out <- combine_ingest_results(results)
+  cross <- canonicalize_cross_form_demographics(out$new_parts, stop_on_demog_conflict)
+  out$new_parts <- cross$new_parts
   if (!is.null(out_harm)) {
     out$item_response_sources <- item_response_sources_from_groups(groups, out_harm)
   } else {
@@ -846,7 +866,9 @@ ingest_all_manifest <- function(
   out$manifest <- manifest
   out$demog_mismatches <- map(results, \(r) {
     if (is.null(r$demog_mismatches)) empty_demog_mismatches() else r$demog_mismatches
-  }) |> list_rbind()
+  }) |> list_rbind() |>
+    bind_rows(cross$mismatches) |>
+    distinct(dataset_origin_name, study_internal_id, field, observed_values, .keep_all = TRUE)
   if (nrow(out$demog_mismatches) > 0L) {
     path <- write_demog_mismatches(out$demog_mismatches)
     message(

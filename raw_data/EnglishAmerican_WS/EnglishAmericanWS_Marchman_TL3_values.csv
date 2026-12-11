@@ -8,10 +8,10 @@ race,B,B
 race,,
 race,W,W
 race,O,O
-race,A/W,O
-race,HI_PI,O
-race,W/B,O
-race,B/W,O
+race,O,A/W
+race,O,HI_PI
+race,O,W/B
+race,O,B/W
 mom_ed,primary,6
 mom_ed,primary,7
 mom_ed,primary,8

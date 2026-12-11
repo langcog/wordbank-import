@@ -12,7 +12,7 @@ if (!exists("DATASET_GROUP_COLS", inherits = FALSE)) {
 
 #' Raw CSV column holding child age (from *_fields.csv data_age row).
 raw_age_column <- function(fields_path) {
-  fields <- read_csv(fields_path, show_col_types = FALSE, name_repair = "unique_quiet")
+  fields <- read_csv(fields_path, show_col_types = FALSE, name_repair = "check_unique")
   col <- fields |>
     filter(field == "data_age") |>
     pull(column)
@@ -169,7 +169,7 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
     return(list(skipped = TRUE, reason = "missing raw triplet"))
   }
   suppressMessages(
-    fields <- read_csv(paths$fields, show_col_types = FALSE, name_repair = "unique_quiet")
+    fields <- read_csv(paths$fields, show_col_types = FALSE, name_repair = "check_unique")
   )
   word_fields <- fields |>
     filter(group == "item", type == "word", !is.na(field), field != "")
@@ -265,7 +265,7 @@ validate_word_admin_coverage <- function(item_responses, meta, raw_root) {
 #' Compare harmonized word-item sums to raw CSV (testing.R validate_inst logic).
 #' Applies *_values.csv mapping when present (same as ingest).
 validate_inst_raw <- function(item_responses, measure, fields_loc, raw_loc, values_loc = NULL) {
-  suppressMessages(fields <- read_csv(fields_loc, show_col_types = FALSE, name_repair = "unique_quiet"))
+  suppressMessages(fields <- read_csv(fields_loc, show_col_types = FALSE, name_repair = "check_unique"))
   suppressMessages(raw_df <- read_raw_data_csv(raw_loc))
   if (is.null(values_loc)) {
     values_loc <- str_replace(raw_loc, "_data\\.csv$", "_values.csv")

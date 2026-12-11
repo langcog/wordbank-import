@@ -1,22 +1,22 @@
 ﻿type,value,data_value
 sex,M,Garçon
 sex,F,Fille
-first_signs,yes,Oui
-first_signs,no,Non
-phrases,understands,Oui
-phrases,,Non
-starting_to_talk,never,Non
-starting_to_talk,sometimes/often,Oui
+first_signs,yes,Checked
+first_signs,no,Unchecked
+phrases,understands,Checked
+phrases,,Unchecked
+starting_to_talk,never,Unchecked
+starting_to_talk,sometimes/often,Checked
 word,produces,compris et dit
 word,understands,compris
 word,,
-gestures_first,not yet,Non
-gestures_first,sometimes/often,Oui
-gestures_games,yes,Oui
-gestures_games,no,Non
-gestures_objects,yes,Oui
-gestures_objects,no,Non
-gestures_parent,yes,Oui
-gestures_parent,no,Non
-gestures_adult,yes,Oui
-gestures_adult,no,Non
+gestures_first,not yet,Unchecked
+gestures_first,sometimes/often,Checked
+gestures_games,yes,Checked
+gestures_games,no,Unchecked
+gestures_objects,yes,Checked
+gestures_objects,no,Unchecked
+gestures_parent,yes,Checked
+gestures_parent,no,Unchecked
+gestures_adult,yes,Checked
+gestures_adult,no,Unchecked

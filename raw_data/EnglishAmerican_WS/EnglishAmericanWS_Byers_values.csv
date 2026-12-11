@@ -1,15 +1,16 @@
-"type","value","data_value"
-"sex","M",
-"sex","F",
-"ethnicity","A",
-"ethnicity","B",
-"ethnicity","H",
-"ethnicity","W",
-"ethnicity","O",
-"word","produces",1
-"how_use_words","not yet","not yet"
-"how_use_words","sometimes","sometimes"
-"how_use_words","often","often"
-"word_endings","not yet","not yet"
-"word_endings","sometimes","sometimes"
-"word_endings","often","often"
+type,value,data_value
+sex,M,
+sex,F,
+ethnicity,A,
+ethnicity,B,
+ethnicity,H,
+ethnicity,W,
+ethnicity,O,
+word,produces,1
+word,,
+how_use_words,not yet,Not Yet
+how_use_words,sometimes,Sometimes
+how_use_words,often,Often
+word_endings,not yet,Not Yet
+word_endings,sometimes,Sometimes
+word_endings,often,Often

@@ -1,4 +1,4 @@
-field,column,group,type,
+field,column,group,type,notes
 study_id,id,child,study_id,
 ,age,,,
 sex,sex,child,sex,

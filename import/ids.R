@@ -185,7 +185,7 @@ export_item_responses_with_ids <- function(
     if (!file.exists(src$path)) {
       stop("Missing item_responses source: ", src$path)
     }
-    chunk <- read_csv(src$path, show_col_types = FALSE)
+    chunk <- read_item_responses_csv(src$path)
     chunk <- cast_harmonized_table(chunk, "item_responses")
     joined <- assign_item_response_chunk(chunk, adm_map, inst_lookup, aliases)
     rm(chunk)

@@ -23,7 +23,7 @@ read_values_csv <- function(path) {
     show_col_types = FALSE,
     col_types = cols(.default = col_character()),
     na = character(),
-    name_repair = "unique_quiet"
+    name_repair = "check_unique"
   ) |>
     distinct() |>
     mutate(
@@ -33,13 +33,18 @@ read_values_csv <- function(path) {
 }
 
 #' A numeric column's blanks must stay `""`. readr's numeric guess turns them into NA.
-#' Non-blank numbers are rewritten the way `as.character(as.numeric())` would.
+#' Non-blank numbers are rewritten the way `as.character(as.numeric())` would,
+#' except that whole numbers never become scientific notation (100000, not 1e+05).
+#' Leading zeros are still dropped: the ID registry keys on the stripped form.
 normalize_numeric_token <- function(x) {
   keep <- is.na(x) | x == "" | x %in% c("NA", "N/A")
   if (all(keep)) return(x)
   num <- suppressWarnings(as.numeric(x))
   if (any(is.na(num) & !keep)) return(x)
-  x[!keep] <- as.character(num[!keep])
+  out <- as.character(num)
+  sci <- !keep & str_detect(out, "e") & abs(num) >= 1
+  out[sci] <- str_trim(formatC(num[sci], format = "fg", digits = 15))
+  x[!keep] <- out[!keep]
   x
 }
 
@@ -52,7 +57,7 @@ read_raw_data_csv <- function(path, ...) {
     col_types = cols(.default = col_character()),
     na = character(),
     guess_max = 3000,
-    name_repair = "unique_quiet",
+    name_repair = "check_unique",
     ...
   ) |>
     mutate(across(everything(), normalize_numeric_token)) |>
@@ -364,6 +369,22 @@ write_item_responses_csv <- function(df, path, append = FALSE) {
   write_csv(df, path, na = "NA", append = append, quote = "all")
 }
 
+#' Read a harmonized item_responses CSV. Only the token NA is missing, so `""`
+#' (a false response) survives for every item kind, not just words.
+read_item_responses_csv <- function(path) {
+  read_csv(
+    path,
+    show_col_types = FALSE,
+    na = "NA",
+    col_types = cols(
+      admin_row = col_integer(),
+      produces = col_logical(),
+      understands = col_logical(),
+      .default = col_character()
+    )
+  )
+}
+
 #' Parquet keeps `""` and null distinct. A delimited Redivis upload does not.
 item_responses_csv_to_parquet <- function(path) {
   df <- read_csv(
@@ -511,11 +532,13 @@ cast_harmonized_table <- function(df, table) {
       df,
       chr = c(
         "study_internal_id", "dataset_name", "dataset_origin_name", "language", "form",
-        "form_type", "item_id", "item_kind", "value"
+        "form_type", "item_id", "item_kind"
       ),
       int = "admin_row",
       lgl = c("produces", "understands")
-    )),
+    ) |>
+      # `value` keeps `""` (asked negative) distinct from NA (missing).
+      mutate(across(any_of("value"), as.character))),
     items = cast_cols(
       df,
       chr = c(

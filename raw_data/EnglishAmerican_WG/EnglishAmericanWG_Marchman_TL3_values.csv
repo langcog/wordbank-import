@@ -8,10 +8,10 @@ race,B,B
 race,,
 race,W,W
 race,O,O
-race,A/W,O
-race,HI_PI,O
-race,W/B,O
-race,B/W,O
+race,O,A/W
+race,O,HI_PI
+race,O,W/B
+race,O,B/W
 mom_ed,primary,6
 mom_ed,primary,7
 mom_ed,primary,8
@@ -26,7 +26,7 @@ mom_ed,college,16
 mom_ed,some graduate,17
 mom_ed,graduate,18
 first_signs,yes,1
-first_signs,no,
+first_signs,no,0
 phrases,understands,1
 phrases,,
 starting_to_talk,never,n
@@ -39,10 +39,10 @@ gestures_first,not yet,n
 gestures_first,sometimes,s
 gestures_first,often,o
 gestures_games,yes,1
-gestures_games,no,
+gestures_games,no,0
 gestures_objects,yes,1
-gestures_objects,no,
+gestures_objects,no,0
 gestures_parent,yes,1
-gestures_parent,no,
+gestures_parent,no,0
 gestures_adult,yes,1
-gestures_adult,no,
+gestures_adult,no,0

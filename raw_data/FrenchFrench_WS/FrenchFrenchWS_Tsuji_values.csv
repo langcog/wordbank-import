@@ -2,7 +2,7 @@ type,value,data_value
 word,produces,1
 word,,0
 how_use_words,yes,1
-how_use_words,yes,oui
+how_use_words,yes,Oui
 how_use_words,no,0
 complexity,complex,2
 complexity,simple,1

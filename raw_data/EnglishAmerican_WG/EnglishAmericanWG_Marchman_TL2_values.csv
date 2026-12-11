@@ -9,6 +9,10 @@ race,,
 race,W,W
 race,O,O
 race,O,P
+race,O,A/W
+race,O,A/W/B
+race,O,M
+race,O,W/AI
 mom_ed,primary,6
 mom_ed,primary,7
 mom_ed,primary,8
@@ -40,10 +44,10 @@ gestures_first,often,"s, o"
 gestures_first,,p
 gestures_first,,pn
 gestures_games,yes,1
-gestures_games,no,
+gestures_games,no,0
 gestures_objects,yes,1
-gestures_objects,no,
+gestures_objects,no,0
 gestures_parent,yes,1
-gestures_parent,no,
+gestures_parent,no,0
 gestures_adult,yes,1
-gestures_adult,no,
+gestures_adult,no,0

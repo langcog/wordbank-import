@@ -1,4 +1,4 @@
-field,column,group,type,
+field,column,group,type,notes
 study_id,sub,child,study_id,sub number
 data_age,age,admin,data_age,month at test
 sex,sex,child,sex,"male=1, female =2"

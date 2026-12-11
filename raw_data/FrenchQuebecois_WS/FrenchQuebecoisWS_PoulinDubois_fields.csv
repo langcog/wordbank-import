@@ -88,7 +88,7 @@ item_66,traîneau,item,word
 item_67,tricycle,item,word
 item_68,balle,item,word
 item_69,ballon,item,word
-item_70,bâton,item,word
+item_70,bâton (toy),item,word
 item_71,bloc,item,word
 item_72,bulles,item,word
 item_73,cadeau,item,word
@@ -144,7 +144,7 @@ item_122,noix,item,word
 item_123,nouilles/pâtes,item,word
 item_124,nouritture,item,word
 item_125,oeuf,item,word
-item_126,orange,item,word
+item_126,orange (food),item,word
 item_127,pain,item,word
 item_128,patate,item,word
 item_129,patates frites,item,word
@@ -257,7 +257,7 @@ item_235,peigne,item,word
 item_236,photo,item,word
 item_237,plante,item,word
 item_238,plat,item,word
-item_239,pot,item,word
+item_239,pot (object),item,word
 item_240,poubelle,item,word
 item_241,radio,item,word
 item_242,ruban,item,word
@@ -297,7 +297,7 @@ item_275,parc (d'enfant),item,word
 item_276,pièce,item,word
 item_277,poêle,item,word
 item_278,porte,item,word
-item_279,pot,item,word
+item_279,pot (furniture),item,word
 item_280,salle de bain/toilette,item,word
 item_281,salon,item,word
 item_282,sécheuse,item,word
@@ -308,7 +308,7 @@ item_286,tiroir,item,word
 item_287,arbre,item,word
 item_288,arrosoir,item,word
 item_289,balançoire,item,word
-item_290,bâton,item,word
+item_290,bâton (object),item,word
 item_291,bonhomme de neige,item,word
 item_292,ciel,item,word
 item_293,cour,item,word
@@ -562,7 +562,7 @@ item_540,mignon/cute,item,word
 item_541,mouillé,item,word
 item_542,noir,item,word
 item_543,nouveau,item,word
-item_544,orange,item,word
+item_544,orange (description),item,word
 item_545,parti,item,word
 item_546,pauvre,item,word
 item_547,petit,item,word
