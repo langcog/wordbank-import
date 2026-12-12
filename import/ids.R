@@ -850,101 +850,223 @@ merge_with_existing <- function(
   )
 }
 
+#' Base64 MD5 of a file, the form Redivis reports as an upload's `hash`.
+redivis_md5 <- function(path) {
+  h <- unname(tools::md5sum(path))
+  base64enc::base64encode(as.raw(strtoi(substring(h, seq(1, 31, 2), seq(2, 32, 2)), 16L)))
+}
+
+EMPTY_UPLOADS <- tibble(name = character(), hash = character(), status = character())
+
+#' Merge strategy and uploads of one table on one dataset version.
+table_upload_state <- function(ds, tname) {
+  if (is.null(ds)) return(NULL)
+  tb <- ds$table(tname)
+  if (!tb$exists()) return(NULL)
+  tb$get()
+  ups <- tb$list_uploads()
+  list(
+    strategy = tb$properties$uploadMergeStrategy %||% "append",
+    uploads = tibble(
+      name = map_chr(ups, \(u) u$properties$name),
+      hash = map_chr(ups, \(u) u$properties$hash %||% NA_character_),
+      status = map_chr(ups, \(u) u$properties$status %||% NA_character_)
+    )
+  )
+}
+
+#' Decide which uploads bring a table to the `desired` files.
+#'
+#' A `replace` table holds the union of its uploads on that version. A draft
+#' table with no uploads holds the previous version's data.
+#'
+#' @param desired tibble(name, hash) of files the table should consist of.
+#' @param draft,released `table_upload_state()` of the draft and the current
+#'   released version (NULL if absent).
+#' @return list(action, strategy, upload, delete): `upload` names from
+#'   `desired`, `delete` names of draft uploads to remove first.
+plan_table_upload <- function(desired, draft, released, force = FALSE) {
+  draft_ups <- draft$uploads %||% EMPTY_UPLOADS
+  done <- \(u) u |> filter(status == "completed", !is.na(hash))
+  matched <- \(current) semi_join(desired, current, by = c("name", "hash"))
+  full <- list(
+    action = "full replace", strategy = "replace",
+    upload = desired$name, delete = setdiff(draft_ups$name, desired$name)
+  )
+
+  if (force) return(full)
+
+  if (nrow(draft_ups) > 0 && draft$strategy == "replace") {
+    keep <- matched(done(draft_ups))
+    upload <- setdiff(desired$name, keep$name)
+    delete <- setdiff(draft_ups$name, desired$name)
+    action <- if (length(upload) || length(delete)) "partial replace" else "unchanged"
+    return(list(action = action, strategy = "replace", upload = upload, delete = delete))
+  }
+
+  # Draft content is the released content plus any appended draft uploads.
+  if (is.null(released) || released$strategy != "replace" ||
+      nrow(draft_ups) != nrow(done(draft_ups))) {
+    return(full)
+  }
+  current <- bind_rows(done(released$uploads), done(draft_ups))
+  if (anyDuplicated(current$name)) return(full)
+  stale <- anti_join(current, desired, by = c("name", "hash"))
+  if (nrow(stale)) return(full)
+  upload <- setdiff(desired$name, current$name)
+  if (!length(upload)) {
+    return(list(action = "unchanged", strategy = NULL, upload = character(), delete = character()))
+  }
+  list(action = "append new", strategy = "append", upload = upload, delete = character())
+}
+
+#' Convert item-response CSVs to parquet, reusing cached files whose CSV is unchanged.
+#' @return tibble(name, hash, path) with `name` the parquet upload name.
+item_response_parquet_files <- function(csv_paths, cache_dir) {
+  dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
+  map(csv_paths, \(f) {
+    slug <- str_remove(basename(f), "\\.csv$")
+    pq <- file.path(cache_dir, paste0(slug, ".parquet"))
+    stamp <- file.path(cache_dir, paste0(slug, ".csv.md5"))
+    csv_md5 <- unname(tools::md5sum(f))
+    if (!file.exists(pq) || !file.exists(stamp) || readLines(stamp) != csv_md5) {
+      message("converting ", basename(f), " to parquet")
+      tmp <- item_responses_csv_to_parquet(f)
+      file.copy(tmp, pq, overwrite = TRUE)
+      unlink(tmp)
+      writeLines(csv_md5, stamp)
+    }
+    tibble(name = paste0(slug, ".parquet"), hash = redivis_md5(pq), path = pq)
+  }) |>
+    list_rbind()
+}
+
 #' Upload merged export files to Redivis.
 #'
+#' In `"complete"` mode, uploads only what differs from Redivis: each table's
+#' desired files are compared by name and MD5 with the draft version's uploads
+#' (or, if the draft has none, the released version's). Unchanged tables and
+#' item-response instrument files are skipped; new instrument files alone are
+#' appended; changed ones are replaced in the draft, or everything is replaced
+#' when the released content can't be matched file by file.
+#'
 #' @param export_dir Directory containing core-table CSVs and `item_responses/`.
-#' @param mode `"append"` appends delta rows; `"complete"` replaces core tables
-#'   and manifest instrument item-response files.
+#' @param mode `"append"` appends delta rows; `"complete"` brings Redivis to
+#'   the exported core tables and item-response files.
+#' @param only_changed `FALSE` replaces every selected table (complete mode).
+#' @param force Tables to fully replace regardless of changes (complete mode).
+#' @param dry_run Print the upload plan without changing Redivis.
 upload_to_redivis <- function(
     merged,
     export_dir,
     tables = c("instruments", "datasets", "children", "administrations",
-               "items", "language_exposures", "health_conditions", 
+               "items", "language_exposures", "health_conditions",
                "item_responses"),
     mode = merged$mode,
+    only_changed = TRUE,
+    force = character(),
+    dry_run = FALSE,
     release = FALSE,
     release_notes = NULL
 ) {
   mode <- match.arg(mode, c("append", "complete"))
   ensure_redivis_auth()
-  ds <- wordbank_dataset()
-  ds <- ds$create_next_version(if_not_exists = TRUE)
-
-  upload_csv <- function(tname, path, strategy) {
-    tb <- ds$table(tname)
-    if (!tb$exists()) tb$create()
-    tb$update(upload_merge_strategy = strategy)
-    content <- path
-    type <- "delimited"
-    upload_name <- basename(path)
-    if (tname == "item_responses") {
-      content <- item_responses_csv_to_parquet(path)
-      on.exit(unlink(content), add = TRUE)
-      type <- "parquet"
-      upload_name <- str_replace(upload_name, "\\.csv$", ".parquet")
-    }
-    tb$upload(upload_name)$create(
-      content = content,
-      type = type,
-      replace_on_conflict = TRUE,
-      wait_for_finish = TRUE,
-      raise_on_fail = TRUE
-    )
+  released_ds <- wordbank_dataset()$get()
+  draft_ds <- if (!is.null(released_ds$properties$nextVersion)) {
+    released_ds$create_next_version(if_not_exists = TRUE)
   }
+  resp_dir <- file.path(export_dir, "item_responses")
+  stamp <- format(Sys.time(), "%Y%m%d%H%M%S")
 
-  # A replace keeps every upload already on this version. Drop the delimited
-  # item-response files or their empty strings are loaded again as null.
-  remove_item_response_uploads <- function() {
-    tb <- ds$table("item_responses")
-    if (!tb$exists()) return(invisible())
-    for (u in tb$list_uploads()) {
-      message("removing previous item_responses upload: ", u$name)
-      u$delete()
-    }
-  }
-
+  # tname -> tibble(name, hash, path) of files the upload should consist of
+  desired <- list()
   if (mode == "append") {
     stopifnot(!is.null(merged$upload_deltas))
+    delta_dir <- file.path(export_dir, "deltas")
+    dir.create(delta_dir, showWarnings = FALSE)
     for (nm in intersect(names(merged$upload_deltas), tables)) {
       df <- merged$upload_deltas[[nm]]
       if (nrow(df) == 0) next
-      path <- file.path(export_dir, paste0(nm, "_delta.csv"))
+      path <- file.path(delta_dir, paste0(nm, ".csv"))
       write_csv(df, path, na = "")
-      message("appending ", nm, " (", nrow(df), " rows)")
-      upload_csv(nm, path, "append")
+      desired[[nm]] <- tibble(name = paste0(nm, "_delta_", stamp, ".csv"), path = path)
     }
-    if ("item_responses" %in% tables) {
-      resp_dir <- file.path(export_dir, "item_responses")
-      resp_files <- list.files(resp_dir, full.names = TRUE)
-      for (f in resp_files) {
-        message("appending item_responses: ", basename(f))
-        upload_csv("item_responses", f, "append")
-      }
+    resp_files <- merged$item_response_export$files %||% character()
+    if ("item_responses" %in% tables && length(resp_files)) {
+      pq <- item_response_parquet_files(resp_files, file.path(export_dir, "item_responses_parquet"))
+      desired$item_responses <- pq |>
+        mutate(name = str_replace(name, "\\.parquet$", paste0("_append_", stamp, ".parquet")))
     }
   } else {
     for (nm in intersect(names(merged$tables), tables)) {
       path <- file.path(export_dir, paste0(nm, ".csv"))
-      message("replacing ", nm)
-      upload_csv(nm, path, "replace")
+      desired[[nm]] <- tibble(name = basename(path), hash = redivis_md5(path), path = path)
     }
     if ("item_responses" %in% tables) {
-      remove_item_response_uploads()
-      resp_dir <- file.path(export_dir, "item_responses")
-      resp_files <- list.files(resp_dir, full.names = TRUE)
-      for (f in resp_files) {
-        message("replacing item_responses: ", basename(f))
-        upload_csv("item_responses", f, "replace")
-      }
+      resp_files <- list.files(resp_dir, pattern = "\\.csv$", full.names = TRUE)
+      desired$item_responses <- item_response_parquet_files(
+        resp_files, file.path(export_dir, "item_responses_parquet")
+      )
     }
   }
 
-  if (isTRUE(release)) {
-    notes <- if (is.null(release_notes)) {
-      paste("Wordbank import", mode, Sys.Date())
-    } else {
-      release_notes
+  plans <- imap(desired, \(files, tname) {
+    draft <- table_upload_state(draft_ds, tname)
+    if (mode == "append") {
+      # A replace draft table already holds the union of its uploads.
+      replace_draft <- !is.null(draft) && nrow(draft$uploads) > 0 && draft$strategy == "replace"
+      return(list(
+        action = "append delta", strategy = if (replace_draft) "replace" else "append",
+        upload = files$name, delete = character()
+      ))
     }
-    ds$release(release_notes = notes)
+    plan_table_upload(
+      files, draft, table_upload_state(released_ds, tname),
+      force = !only_changed || tname %in% force
+    )
+  })
+
+  iwalk(plans, \(p, tname) {
+    message(sprintf(
+      "%-20s %-15s upload %d, delete %d of %d file(s)",
+      tname, p$action, length(p$upload), length(p$delete), nrow(desired[[tname]])
+    ))
+    if (tname == "item_responses" && length(p$upload) <= 20) {
+      walk(p$upload, \(n) message("    + ", n))
+    }
+  })
+  todo <- keep(plans, \(p) length(p$upload) || length(p$delete))
+  if (dry_run) return(invisible(plans))
+  if (!length(todo)) {
+    message("Nothing to upload.")
+  } else {
+    if (is.null(draft_ds)) draft_ds <- released_ds$create_next_version(if_not_exists = TRUE)
+    iwalk(todo, \(p, tname) {
+      tb <- draft_ds$table(tname)
+      if (!tb$exists()) tb$create()
+      tb$update(upload_merge_strategy = p$strategy)
+      for (n in p$delete) {
+        message("removing ", tname, " upload: ", n)
+        tb$upload(n)$delete()
+      }
+      files <- desired[[tname]] |> filter(name %in% p$upload)
+      for (i in seq_len(nrow(files))) {
+        message(p$strategy, " ", tname, ": ", files$name[i])
+        tb$upload(files$name[i])$create(
+          content = files$path[i],
+          type = if (tname == "item_responses") "parquet" else "delimited",
+          replace_on_conflict = TRUE,
+          wait_for_finish = TRUE,
+          raise_on_fail = TRUE
+        )
+      }
+    })
   }
-  invisible(ds)
+
+  if (isTRUE(release)) {
+    if (is.null(draft_ds)) stop("No draft version to release")
+    notes <- release_notes %||% paste("Wordbank import", mode, Sys.Date())
+    draft_ds$release(release_notes = notes)
+  }
+  invisible(plans)
 }
