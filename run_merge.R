@@ -2,21 +2,29 @@
 # Run ingest + merge + export for datasets.csv.
 #
 # Usage:
-#   Rscript run_merge.R [append|complete] [--upload] [--from-harmonized] [--skip-processed]
+#   Rscript run_merge.R [append|complete] [--upload] [--dry-run] [--upload-all]
+#                       [--from-harmonized] [--skip-processed]
 #
 # append            — pull Redivis, merge only datasets not yet on Redivis, append upload
 # complete          — reimport all manifest raw_data, log discrepancies, replace on Redivis
+# --upload          — upload to Redivis; complete mode skips unchanged tables/files
+# --dry-run         — print the Redivis upload plan without uploading
+# --upload-all      — complete mode: replace every table even if unchanged
 # --from-harmonized  — load harmonized_data/ instead of re-ingesting raw CSVs
 # --skip-processed  — during ingest, load groups already present in harmonized_data/
 
 args <- commandArgs(trailingOnly = TRUE)
 mode <- "append"
 upload <- FALSE
+dry_run <- FALSE
+upload_all <- FALSE
 from_harmonized <- FALSE
 skip_processed <- FALSE
 for (a in args) {
   if (a %in% c("append", "complete")) mode <- a
   if (a == "--upload") upload <- TRUE
+  if (a == "--dry-run") dry_run <- TRUE
+  if (a == "--upload-all") upload_all <- TRUE
   if (a == "--from-harmonized") from_harmonized <- TRUE
   if (a == "--skip-processed") skip_processed <- TRUE
 }
@@ -123,9 +131,12 @@ if (!is.null(merged$item_response_export) && merged$item_response_export$n_rows 
   )
 }
 
-if (upload) {
-  message("Uploading to Redivis (", mode, " strategy)...")
-  upload_to_redivis(merged, OUT_EXPORT, mode = mode)
+if (upload || dry_run) {
+  message(if (dry_run) "Planning" else "Uploading", " Redivis upload (", mode, ")...")
+  upload_to_redivis(
+    merged, OUT_EXPORT,
+    mode = mode, only_changed = !upload_all, dry_run = dry_run
+  )
 }
 
 message("Done.")

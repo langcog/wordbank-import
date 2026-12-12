@@ -179,8 +179,12 @@ browser OAuth prompt (credentials are cached in `~/.redivis/`).
 
 Upload strategy follows `params$mode`:
 
-- **append** — append delta core-table rows and new `item_responses` files
-- **complete** — replace core tables and manifest `item_responses` files
+- **append** — append delta core-table rows and this run's `item_responses` files
+- **complete** — compare each table's files (by MD5) with the uploads on Redivis
+  and upload only what changed: unchanged tables and instrument files are
+  skipped, new instrument files are appended, and changed ones are replaced.
+  Use `dry_run = TRUE` to print the plan first, `force = "items"` to replace
+  a table regardless, or `only_changed = FALSE` to replace everything.
 
 ```{r upload, eval=F}
 upload_to_redivis(
