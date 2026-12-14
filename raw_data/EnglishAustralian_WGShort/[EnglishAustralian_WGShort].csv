@@ -1,0 +1,119 @@
+﻿itemID,item,type,category,choices,definition,complexity_category,gloss,uni_lemma
+item_1,baa_baa,word,sounds,understands; produces,baa baa,NA,baa baa,baa baa
+item_9,uh_oh,word,sounds,understands; produces,uh oh,NA,uh oh,uh oh
+item_7,ouch,word,sounds,understands; produces,ouch,NA,ouch,ouch
+item_30,kangaroo_roo,word,animals,understands; produces,kangaroo/roo,NA,kangaroo/roo,kangaroo
+item_17,bird,word,animals,understands; produces,bird,NA,bird,bird
+item_21,pussycat,word,animals,understands; produces,(pussy)cat,NA,(pussy)cat,cat
+item_15,bear,word,animals,understands; produces,bear,NA,bear,bear
+item_37,sheep,word,animals,understands; produces,sheep,NA,sheep,sheep
+item_39,spider,word,animals,understands; produces,spider,NA,spider,spider
+item_32,penguin,word,animals,understands; produces,penguin,NA,penguin,penguin
+item_55,airplane,word,vehicles,understands; produces,(air)plane,NA,(air)plane,airplane
+item_57,boat,word,vehicles,understands; produces,boat,NA,boat,boat
+item_77,game,word,toys,understands; produces,game,NA,game,game
+item_82,puzzle,word,toys,understands; produces,puzzle,NA,puzzle,puzzle
+item_81,present_pressie,word,toys,understands; produces,present/pressie,NA,present/pressie,present
+item_142,pasta,word,food_drink,understands; produces,pasta,NA,pasta,pasta
+item_88,beans,word,food_drink,understands; produces,beans,NA,beans,beans
+item_114,meat,word,food_drink,understands; produces,meat,NA,meat,meat
+item_144,peas,word,food_drink,understands; produces,peas,NA,peas,peas
+item_128,salt,word,food_drink,understands; produces,salt,NA,salt,salt
+item_148,yoghurt,word,food_drink,understands; produces,yoghurt,NA,yoghurt,yogurt
+item_94,cereal,word,food_drink,understands; produces,cereal,NA,cereal,cereal
+item_137,custard,word,food_drink,understands; produces,custard,NA,custard,pudding
+item_93,carrot,word,food_drink,understands; produces,carrot,NA,carrot,carrot
+item_125,pudding,word,food_drink,understands; produces,pudding,NA,pudding,pudding
+item_156,hat,word,clothing,understands; produces,hat,NA,hat,hat
+item_161,necklace,word,clothing,understands; produces,necklace,NA,necklace,necklace
+item_165,shoes,word,clothing,understands; produces,shoe(s),NA,shoe(s),shoe
+item_154,coat,word,clothing,understands; produces,coat,NA,coat,coat
+item_190,lips,word,body_parts,understands; produces,lips,NA,lips,lip
+item_198,toes,word,body_parts,understands; produces,toe(s),NA,toe(s),toe
+item_189,leg,word,body_parts,understands; produces,leg,NA,leg,leg
+item_179,chin,word,body_parts,understands; produces,chin,NA,chin,chin
+item_199,tongue,word,body_parts,understands; produces,tongue,NA,tongue,tongue
+item_212,glass,word,household,understands; produces,glass,NA,glass,glass
+item_233,clock,word,household,understands; produces,clock,NA,clock,clock
+item_221,mop,word,household,understands; produces,mop,NA,mop,mop (object)
+item_234,comb,word,household,understands; produces,comb,NA,comb,comb (object)
+item_245,towel,word,household,understands; produces,towel,NA,towel,towel
+item_232,toothbrush,word,household,understands; produces,toothbrush,NA,toothbrush,toothbrush
+item_215,keys,word,household,understands; produces,keys,NA,keys,key
+item_242,picture,word,household,understands; produces,picture,NA,picture,picture
+item_254,chair,word,furniture_rooms,understands; produces,chair,NA,chair,chair
+item_251,bed,word,furniture_rooms,understands; produces,bed,NA,bed,bed
+item_265,oven_stove,word,furniture_rooms,understands; produces,oven/stove,NA,oven/stove,oven
+item_272,stairs,word,furniture_rooms,understands; produces,stairs,NA,stairs,stairs
+item_253,bench,word,furniture_rooms,understands; produces,bench,NA,bench,bench
+item_280,cloud,word,outside,understands; produces,cloud,NA,cloud,cloud
+item_305,swing,word,outside,understands; produces,swing (object),NA,swing (object),swing (object)
+item_304,sun,word,outside,understands; produces,sun,NA,sun,sun
+item_306,tree,word,outside,understands; produces,tree,NA,tree,tree
+item_290,pool,word,outside,understands; produces,pool,NA,pool,pool
+item_281,flag,word,outside,understands; produces,flag,NA,flag,flag
+item_325,shop,word,places,understands; produces,shop,NA,shop,store
+item_317,home/house,word,places,understands; produces,home/house,NA,home/house,house
+item_312,beach,word,places,understands; produces,beach,NA,beach,beach
+item_324,school_kindie_preschool,word,places,understands; produces,school/kindie/preschool,NA,school/kindie/preschool,school
+item_351,mummy,word,people,understands; produces,mummy,NA,mummy,mommy
+item_347,grandma/nanna,word,people,understands; produces,grandma/nanna,NA,grandma/nanna,grandma
+item_353,people,word,people,understands; produces,people,NA,people,people
+item_344,friend,word,people,understands; produces,friend,NA,friend,friend
+item_342,doctor,word,people,understands; produces,doctor,NA,doctor,doctor
+item_371,lunch,word,games_routines,understands; produces,lunch,NA,lunch,lunch
+item_381,thank_you,word,games_routines,understands; produces,thank you,NA,thank you,thank you
+item_363,call_phone,word,games_routines,understands; produces,call(phone),NA,call(phone),call
+item_373,night_night,word,games_routines,understands; produces,night night,NA,night night,good night
+item_374,no_dont,word,games_routines,understands; produces,no/don't,NA,no/don't,no
+item_393,carry,word,action_words,understands; produces,carry,NA,carry,carry
+item_395,chase,word,action_words,understands; produces,chase,NA,chase,chase
+item_402,dump,word,action_words,understands; produces,dump,NA,dump,dump
+item_407,finish,word,action_words,understands; produces,finish,NA,finish,finish
+item_408,fit,word,action_words,understands; produces,fit,NA,fit,fit
+item_400,drop,word,action_words,understands; produces,drop,NA,drop,drop
+item_389,build,word,action_words,understands; produces,build,NA,build,build
+item_499,black,word,descriptive_words,understands; produces,black,NA,black,black
+item_411,hug,word,action_words,understands; produces,hug,NA,hug,hug
+item_420,listen,word,action_words,understands; produces,listen,NA,listen,listen
+item_419,like,word,action_words,understands; produces,like,NA,like,like
+item_473,pretend,word,action_words,understands; produces,pretend,NA,pretend,pretend
+item_474,pull,word,action_words,understands; produces,pull,NA,pull,pull
+item_431,shake,word,action_words,understands; produces,shake,NA,shake,shake
+item_427,run,word,action_words,understands; produces,run,NA,run,run
+item_445,think,word,action_words,understands; produces,think,NA,think,think
+item_490,wish,word,action_words,understands; produces,wish,NA,wish,wish
+item_421,look,word,action_words,understands; produces,look,NA,look,look
+item_498,big,word,descriptive_words,understands; produces,big,NA,big,big
+item_516,gentle,word,descriptive_words,understands; produces,gentle,NA,gentle,gentle
+item_503,careful,word,descriptive_words,understands; produces,careful,NA,careful,careful
+item_508,dirty,word,descriptive_words,understands; produces,dirty,NA,dirty,dirty
+item_513,fine,word,descriptive_words,understands; produces,fine,NA,fine,fine
+item_530,mad,word,descriptive_words,understands; produces,mad,NA,mad,angry
+item_535,noisy,word,descriptive_words,understands; produces,noisy,NA,noisy,noisy
+item_546,slow,word,descriptive_words,understands; produces,slow,NA,slow,slow
+item_519,happy,word,descriptive_words,understands; produces,happy,NA,happy,happy
+item_551,tiny,word,descriptive_words,understands; produces,tiny,NA,tiny,little (description)
+item_629,today,word,time_words,understands; produces,today,NA,today,today
+item_630,she/he,word,pronouns,understands; produces,she/he,NA,she/he,3SG
+item_631,does,word,helping_verbs,understands; produces,does,NA,does,do
+item_632,down,word,locations,understands; produces,down,NA,down,down
+item_633,in,word,locations,understands; produces,in,NA,in,in
+item_634,combine,combine,NA,not yet; sometimes; often,"Has your child begun to combine words yet, such as ""more milk"" or ""doggy bite""?",NA,NA,NA
+item_635,armshow,starting_to_talk,NA,not yet; sometimes; often,Extends arms to show you something he/she is holding.,NA,NA,NA
+item_636,reachout,starting_to_talk,NA,not yet; sometimes; often,Reaches out and gives you a toy or some object that he/she is holding.,NA,NA,NA
+item_637,points,starting_to_talk,NA,not yet; sometimes; often,Points (with arm and index finger extended) at some interesting object or event.,NA,NA,NA
+item_638,waves,starting_to_talk,NA,not yet; sometimes; often,Waves bye-bye on his/her own when someone leaves.,NA,NA,NA
+item_639,pickup,starting_to_talk,NA,not yet; sometimes; often,Extends his/her arm upward to signal a wish to be picked up.,NA,NA,NA
+item_640,shakhead,starting_to_talk,NA,not yet; sometimes; often,"Shakes head ""no""",NA,NA,NA
+item_641,nodhead,starting_to_talk,NA,not yet; sometimes; often,"Nods head ""yes"".",NA,NA,NA
+item_642,showhush,starting_to_talk,NA,not yet; sometimes; often,"Gestures ""hush"" by placing finger to lips.",NA,NA,NA
+item_643,request,starting_to_talk,NA,not yet; sometimes; often,Requests something by extending arm and opening and closing hand.,NA,NA,NA
+item_644,blowkiss,starting_to_talk,NA,not yet; sometimes; often,Blows kisses from a distance.,NA,NA,NA
+item_645,smacklip,starting_to_talk,NA,not yet; sometimes; often,"Smacks lips in ""yum yum"" gesture to indicate that something tastes good.",NA,NA,NA
+item_646,shrugs,starting_to_talk,NA,not yet; sometimes; often,"Shrugs to indicate ""all gone"" or ""where'd it go"".",NA,NA,NA
+item_647,playpeek,gestures_games,NA,yes; no,"Play ""peekaboo"".",NA,NA,NA
+item_648,playround,gestures_games,NA,yes; no,"Play ""round and round the garden"".",NA,NA,NA
+item_649,playtwinkle,gestures_games,NA,yes; no,"Play ""twinkle twinkle little star"".",NA,NA,NA
+item_650,playchase,gestures_games,NA,yes; no,Play chasing games.,NA,NA,NA
+item_651,dosing,gestures_games,NA,yes; no,Sing.,NA,NA,NA

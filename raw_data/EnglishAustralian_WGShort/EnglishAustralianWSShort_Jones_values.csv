@@ -1,0 +1,19 @@
+type,value,data_value
+sex,M,M
+sex,F,F
+mom_ed,some college,TAFE
+mom_ed,college,University (undergraduate degree)
+mom_ed,graduate,University (Masters degree)
+mom_ed,graduate,University (PhD degree)
+word,produces,"Understands,Says"
+word,produces,Says
+word,understands,Understands
+word,,NA
+combine,often,Often
+combine,sometimes,Sometimes
+combine,not yet,Not yet
+starting_to_talk,often,Often
+starting_to_talk,sometimes,Sometimes
+starting_to_talk,not yet,Not yet
+gestures_games,yes,Yes
+gestures_games,no,No

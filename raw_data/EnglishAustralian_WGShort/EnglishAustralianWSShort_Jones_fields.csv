@@ -1,0 +1,138 @@
+field,column,group,type
+study_id,ChildID,child,study_id
+sex,gender,child,sex
+data_age,AgeCompletion,admin,data_age
+item_1,Baa baa,item,word
+item_9,Uh oh,item,word
+item_7,Ouch,item,word
+item_30,Kangaroo,item,word
+item_17,Bird,item,word
+item_21,Cat,item,word
+item_15,Bear,item,word
+item_37,Sheep,item,word
+item_39,Spider,item,word
+item_32,Penguin,item,word
+item_55,Airplane,item,word
+item_57,Boat,item,word
+item_77,Game,item,word
+item_82,Puzzle,item,word
+item_81,Present,item,word
+item_142,Pasta,item,word
+item_88,Beans,item,word
+item_114,Meat,item,word
+item_144,Peas,item,word
+item_128,Salt,item,word
+item_148,Yoghurt,item,word
+item_94,Cereal,item,word
+item_137,Custard,item,word
+item_93,Carrots,item,word
+item_125,Pudding,item,word
+item_156,Hat,item,word
+item_161,Necklace,item,word
+item_165,Shoe,item,word
+item_154,Coat,item,word
+item_190,Lips,item,word
+item_198,Toes,item,word
+item_189,Leg,item,word
+item_179,Chin,item,word
+item_199,Tongue,item,word
+item_212,Glass,item,word
+item_233,Clock,item,word
+item_221,Mop,item,word
+item_234,Comb,item,word
+item_245,Towel,item,word
+item_232,Toothbrush,item,word
+item_215,Keys,item,word
+item_242,Picture,item,word
+item_254,Chair,item,word
+item_251,Bed,item,word
+item_265,Oven,item,word
+item_272,Stairs,item,word
+item_253,Bench,item,word
+item_280,Cloud,item,word
+item_305,Swing,item,word
+item_304,Sun,item,word
+item_306,Tree,item,word
+item_290,Pool,item,word
+item_281,Flag,item,word
+item_325,Shop,item,word
+item_317,House/Home,item,word
+item_312,Beach,item,word
+item_324,School,item,word
+item_351,Mummy,item,word
+item_347,Grandma/Nanna,item,word
+item_353,Person,item,word
+item_344,Friend,item,word
+item_342,Doctor,item,word
+item_371,Lunch,item,word
+item_381,Thank you,item,word
+item_363,Call,item,word
+item_373,Night-night,item,word
+item_374,No,item,word
+item_393,Carry,item,word
+item_395,Chase,item,word
+item_402,Dump,item,word
+item_407,Finish,item,word
+item_408,Fit,item,word
+item_400,Drop,item,word
+item_389,Build,item,word
+item_499,Black,item,word
+item_411,Hug,item,word
+item_420,Listen,item,word
+item_419,Like,item,word
+item_473,Pretend,item,word
+item_474,Pull,item,word
+item_431,Shake,item,word
+item_427,Run,item,word
+item_445,Think,item,word
+item_490,Wish,item,word
+item_421,Look,item,word
+item_498,Big,item,word
+item_516,Gentle,item,word
+item_503,Careful,item,word
+item_508,Dirty,item,word
+item_513,Fine,item,word
+item_530,Mad,item,word
+item_535,Noisy,item,word
+item_546,Slow,item,word
+item_519,Happy,item,word
+item_551,Tiny,item,word
+item_629,Today,item,word
+item_630,She/he,item,word
+item_631,Does,item,word
+item_632,Down,item,word
+item_633,In,item,word
+item_634,"Has your child begun to combine words yet, such as ""more milk"" or ""doggy bite""?",item,combine
+,"If you answered ""sometimes"" or ""often"" please list three of the longest sentences you have heard your child say recently. If you answered ""not yet"", please go to section Additional Questions.",,
+,other longest sentence?,,
+,other longest sentence 2?,,
+,1. Does anyone speak to your child in a language other than English?,,
+mom_ed,Caregiver 1: How many years of primary schooling did you complete?,child,mom_ed
+,CG1: How many years of high school did you complete?,,
+,"CG1: What highest level of tertiary education, if any, did you complete?",,
+,CG1: Other education?,,
+,Caregiver 2: How many years of primary schooling did you complete?,,
+,CG2: How many years of high school did you complete?,,
+,"CG2: What highest level of tertiary education, if any, did you complete?",,
+,CG2: Other education?,,
+item_635,Extends arms to show you something he/she is holding.,item,starting_to_talk
+item_636,Reaches out and gives you a toy or some object that he/she is holding.,item,starting_to_talk
+item_637,Points (with arm and index finger extended) at some interesting object or event.,item,starting_to_talk
+item_638,Waves bye-bye on his/her own when someone leaves.,item,starting_to_talk
+item_639,Extends his/her arm upward to signal a wish to be picked up.,item,starting_to_talk
+item_640,"Shakes head ""no""",item,starting_to_talk
+item_641,"Nods head ""yes"".",item,starting_to_talk
+item_642,"Gestures ""hush"" by placing finger to lips.",item,starting_to_talk
+item_643,Requests something by extending arm and opening and closing hand.,item,starting_to_talk
+item_644,Blows kisses from a distance.,item,starting_to_talk
+item_645,"Smacks lips in ""yum yum"" gesture to indicate that something tastes good.",item,starting_to_talk
+item_646,"Shrugs to indicate ""all gone"" or ""where'd it go"".",item,starting_to_talk
+item_647,"Play ""peekaboo"".",item,gestures_games
+item_648,"Play ""round and round the garden"".",item,gestures_games
+item_649,"Play ""twinkle twinkle little star"".",item,gestures_games
+item_650,Play chasing games.,item,gestures_games
+item_651,Sing.,item,gestures_games
+,Says,,
+,Understands,,
+,uses_gesture,,
+,uses_routine,,
