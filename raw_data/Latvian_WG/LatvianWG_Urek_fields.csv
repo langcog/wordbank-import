@@ -7,6 +7,8 @@ study_id,id,child,study_id
 ,number_of_children,,
 ,other_language,,
 ,hours_per_week_other_lang,,
+languages,lang1,admin,language
+languages,lang2,admin,language
 ,respondent,,
 birth_order,birth_order,child,birth_order
 ,education_father_num,,

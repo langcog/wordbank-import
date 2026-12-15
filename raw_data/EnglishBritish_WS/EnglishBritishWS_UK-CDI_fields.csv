@@ -17,6 +17,9 @@ data_age,Age,admin,data_age
 ,C4OtherLanguage,,
 ,Q624_C6whatlanguage,,
 ,QC5hourslangauge,,
+languages,lang1,admin,language
+languages,lang2,admin,language
+languages,lang3,admin,language
 ,Complexitycondition,,
 ,Q26_Firstword,,
 item_1,Asounds1baabaa,item,word

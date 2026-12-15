@@ -7,6 +7,9 @@ ethnicity,,child,ethnicity,
 mom_ed,,child,mom_ed,
 sex,,child,sex,
 study_id,Baby_ID,child,study_id,
+languages,lang1,admin,language,
+languages,lang2,admin,language,
+languages,lang3,admin,language,
 item_1,A1Eng,item,first_signs,respname
 item_2,A2Eng,item,first_signs,respno
 item_3,A3Eng,item,first_signs,reactmd

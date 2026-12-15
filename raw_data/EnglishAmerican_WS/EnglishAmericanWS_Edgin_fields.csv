@@ -9,8 +9,9 @@ mom_ed,Momed,child,mom_ed
 condition,DevelopmentalDiagnosis,child,condition
 ,BirthOrder,,
 ,LangExposure,,
-,lang_exp1,,
-,lang_exp2,,
+languages,lang_exp0,admin,language
+languages,lang_exp1,admin,language
+languages,lang_exp2,admin,language
 ,VisionYN,,
 ,HearingYN,,
 ,VisionExpl,,

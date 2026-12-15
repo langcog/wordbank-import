@@ -17,6 +17,9 @@ birth_order,birth_order,child,birth_order
 ,C4otherlanguage,,
 ,C5hourslanguage,,
 ,C6whatlanguage,,
+languages,lang1,admin,language
+languages,lang2,admin,language
+languages,lang3,admin,language
 condition,A1Childgestation,child,condition
 birth_weight,A2Childbweight,child,birth_weight
 ,A3Earproblem,,

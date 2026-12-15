@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.5
+### Updates
+- Added language exposures for some datasets that contained such data but had not imported it (English American Byers, English American Edgin, English American Norming 2, Latvian Urek, English British UK-CDI); datasets containing hours of exposure data were converted to proportions by dividing by 84 (= 12 waking hours per day)
+- Imported OZI-SF (as English Australian WG Short)
+- Automatic upload is now selective for tables that changed
+
+### Bug fixes
+- Fix NA vs empty string handling
+- Fix English American Marchman TL2/TL3 mismatched fields
+
+## v3.4
+### Bug fixes
+- Fix British English item definitions
+- Fix some missing item responses
+
 ## v3.3
 ### Updates
 - Some standardisation to item definitions for disambiguation and unilemmas for consistency.

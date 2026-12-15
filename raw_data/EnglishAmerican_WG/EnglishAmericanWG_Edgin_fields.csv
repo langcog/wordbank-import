@@ -9,8 +9,9 @@ mom_ed,MomEd,child,mom_ed
 condition,DevStatus,child,condition
 ,BirthOrder,,
 ,LanguageExposure,,
-,lang_exp1,,
-,lang_exp2,,
+languages,lang_exp0,admin,language
+languages,lang_exp1,admin,language
+languages,lang_exp2,admin,language
 ,VisionYN,,
 ,HearingYN,,
 ,VisionExpl,,

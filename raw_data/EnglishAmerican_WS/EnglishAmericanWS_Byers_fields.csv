@@ -7,6 +7,9 @@ ethnicity,,child,ethnicity,
 mom_ed,,child,mom_ed,
 sex,,child,sex,
 study_id,Baby_ID,child,study_id,
+languages,lang1,admin,language,
+languages,lang2,admin,language,
+languages,lang3,admin,language,
 item_1,baa baa,item,word,baa_baa
 item_2,choo choo,item,word,choo_choo
 item_3,cockadoodledoo,item,word,cockadoodledoo

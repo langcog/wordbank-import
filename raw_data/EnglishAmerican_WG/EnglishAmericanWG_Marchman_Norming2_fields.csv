@@ -34,6 +34,9 @@ race,Race,child,race
 ,language_days_per_week,,
 ,language_hours_per_day,,
 ,L2exposure,,
+languages,lang1,admin,language
+languages,lang2,admin,language
+languages,lang3,admin,language
 ,ear_infections_boolean,,
 ,ear_infections,,
 ,hearing_loss_boolean,,
