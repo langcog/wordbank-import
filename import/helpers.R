@@ -121,13 +121,20 @@ sort_keys_for_allocation <- function(keys, id_col) {
   keys |> arrange(across(all_of(order_cols)))
 }
 
+#' First non-missing value (typed NA when there is none).
+first_non_na <- function(x) {
+  x[!is.na(x)][1]
+}
+
 #' Child-group demographic fields from raw `*_fields.csv` (group = child).
 CHILD_DEMO_COLS <- c(
   "sex", "race", "ethnicity", "birth_order", "caregiver_education"
 )
 
-#' Natural key for child_id assignment (matches Redivis).
-CHILD_KEY_COLS <- c("dataset_origin_name", "study_internal_id", CHILD_DEMO_COLS)
+#' Natural key for child_id assignment. `dataset_origin_name` is the scope in
+#' which a `study_internal_id` names one child: forms that share an origin name
+#' share children. Demographics are attributes, canonicalized per child upstream.
+CHILD_KEY_COLS <- c("dataset_origin_name", "study_internal_id")
 
 ADMIN_NATURAL_KEY_COLS <- c(
   "dataset_name", "dataset_origin_name", "language", "form",

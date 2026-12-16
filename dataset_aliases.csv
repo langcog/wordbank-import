@@ -17,3 +17,19 @@ form,WSShort,WS Short,
 form,OxfordShort,Oxford Short,
 form,WGShort,WG Short,
 form,WGComp,WG Comp,
+dataset_origin_name,TEDS_Twos_English (British)_TEDS Twos,TEDS_English (British),Forms share children (issue #351)
+dataset_origin_name,TEDS_Threes_English (British)_TEDS Threes,TEDS_English (British),Forms share children (issue #351)
+dataset_origin_name,Edgin__English (American)_WG,Edgin__English (American),Forms share children (issue #351)
+dataset_origin_name,Edgin__English (American)_WS,Edgin__English (American),Forms share children (issue #351)
+dataset_origin_name,Kapalkova__Slovak_WG,Kapalkova__Slovak,Forms share children (issue #351)
+dataset_origin_name,Kapalkova__Slovak_WS,Kapalkova__Slovak,Forms share children (issue #351)
+dataset_origin_name,Stolt__Finnish_WSShort,Stolt__Finnish_Short,Forms share children (issue #351)
+dataset_origin_name,Stolt_Stolt_Finnish_WGProdShort,Stolt__Finnish_Short,Forms share children (issue #351)
+dataset_origin_name,Stolt_Stolt_Finnish_WGProd,Stolt_Stolt_Finnish,Forms share children (issue #351)
+dataset_origin_name,Stolt_Stolt_Finnish_WS,Stolt_Stolt_Finnish,Forms share children (issue #351)
+dataset_origin_name,Kristoffersen_longitudinal_Norwegian_WG,Kristoffersen_longitudinal_Norwegian,Forms share children (issue #351)
+dataset_origin_name,Kristoffersen_longitudinal_Norwegian_WS,Kristoffersen_longitudinal_Norwegian,Forms share children (issue #351)
+dataset_origin_name,Tsuji__Japanese_WG,Tsuji__Japanese,Forms share children (issue #351)
+dataset_origin_name,Tsuji__Japanese_WS,Tsuji__Japanese,Forms share children (issue #351)
+dataset_origin_name,Fernald_Outreach_Spanish (Mexican)_WG,Fernald_Outreach_Spanish (Mexican),Forms share children (issue #351)
+dataset_origin_name,Fernald_Outreach_Spanish (Mexican)_WS,Fernald_Outreach_Spanish (Mexican),Forms share children (issue #351)

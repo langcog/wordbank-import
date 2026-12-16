@@ -36,7 +36,9 @@ pull_redivis_core <- function(ds = NULL) {
 }
 
 #' Compare Redivis snapshot vs fresh ingest for manifest datasets (complete mode).
-log_merge_discrepancies <- function(existing, new_parts, manifest_dataset, registry) {
+log_merge_discrepancies <- function(
+    existing, new_parts, manifest_dataset, registry, aliases = empty_aliases()
+) {
   count_rows <- map(seq_len(nrow(manifest_dataset)), \(i) {
     k <- manifest_dataset[i, ]
     tibble(
@@ -63,6 +65,7 @@ log_merge_discrepancies <- function(existing, new_parts, manifest_dataset, regis
     mutate(administration_delta = ingest_administrations - redivis_administrations)
 
   reg_adm <- registry$administrations |>
+    translate_dataset_keys(aliases, "to_manifest", origin_substrings = FALSE) |>
     semi_join(manifest_dataset, by = c("dataset_name", "language", "form")) |>
     mutate(
       study_internal_id = as.character(study_internal_id),
@@ -237,11 +240,6 @@ empty_registry <- function() {
     children = tibble(
       dataset_origin_name = character(),
       study_internal_id = character(),
-      sex = character(),
-      race = character(),
-      ethnicity = character(),
-      birth_order = character(),
-      caregiver_education = character(),
       child_id = integer()
     ),
     administrations = tibble(
@@ -293,6 +291,51 @@ resolve_dataset_aliases <- function(aliases) {
   )
 }
 
+#' Map legacy child IDs onto CHILD_KEY_COLS, keeping the lowest child_id when
+#' several collapse to one key (origin renames in dataset_aliases.csv, or older
+#' keys that split a child by demographics).
+#'
+#' @return List with `map` (key -> child_id) and `retired` (dropped child_id ->
+#'   kept child_id).
+normalize_child_id_map <- function(map, aliases = empty_aliases()) {
+  map <- map |>
+    mutate(study_internal_id = as.character(study_internal_id)) |>
+    select(all_of(c(CHILD_KEY_COLS, "child_id"))) |>
+    distinct()
+  translated <- if (nrow(aliases)) {
+    translate_dataset_keys(map, aliases, "to_manifest", origin_substrings = FALSE)
+  } else {
+    map
+  }
+  kept <- suppressWarnings(
+    alias_normalize_id_map(map, CHILD_KEY_COLS, aliases, "child_id")
+  )
+  retired <- translated |>
+    anti_join(kept, by = "child_id") |>
+    rename(retired_child_id = child_id) |>
+    left_join(kept, by = CHILD_KEY_COLS) |>
+    distinct(retired_child_id, .keep_all = TRUE)
+  if (nrow(retired)) {
+    message(
+      nrow(retired), " legacy child_id(s) merged into another child_id ",
+      "(same dataset_origin_name + study_internal_id)"
+    )
+  }
+  list(map = kept, retired = retired)
+}
+
+#' Log child_ids retired by normalize_child_id_map() (for release notes).
+write_retired_child_ids <- function(retired, out_dir = "export") {
+  path <- file.path(out_dir, "retired_child_ids.csv")
+  if (is.null(retired) || nrow(retired) == 0L) {
+    if (file.exists(path)) unlink(path)
+    return(invisible(NULL))
+  }
+  write_csv(retired, path, na = "")
+  message("wrote ", path, " (", nrow(retired), " rows)")
+  invisible(path)
+}
+
 #' Rebuild id_registry from Redivis core tables + harmonized administration keys.
 rebuild_registry_from_redivis <- function(
     existing,
@@ -303,11 +346,10 @@ rebuild_registry_from_redivis <- function(
 ) {
   aliases <- resolve_dataset_aliases(aliases)
 
-  children <- existing$children |>
+  redivis_children <- existing$children |>
     mutate(study_internal_id = as.character(study_internal_id)) |>
-    select(all_of(c(CHILD_KEY_COLS, "child_id"))) |>
-    alias_normalize_id_map(CHILD_KEY_COLS, aliases, "child_id") |>
-    distinct(across(all_of(CHILD_KEY_COLS)), .keep_all = TRUE)
+    distinct(child_id, dataset_origin_name, study_internal_id)
+  children <- normalize_child_id_map(redivis_children, aliases)$map
 
   instruments <- existing$instruments |>
     select(language, form, instrument_id) |>
@@ -340,6 +382,8 @@ rebuild_registry_from_redivis <- function(
     ) |>
     distinct(across(all_of(ADMIN_NATURAL_KEY_COLS)), .keep_all = TRUE)
 
+  # Link through each administration's own (pre-merge) child, so forms whose
+  # children now share a child_id still find their Redivis data_id.
   redivis_admins <- existing$administrations |>
     mutate(
       date_of_test = harm_chr(date_of_test),
@@ -348,19 +392,22 @@ rebuild_registry_from_redivis <- function(
     select(
       data_id, child_id, dataset_name, language, form, age, date_of_test
     ) |>
-    alias_normalize_id_map(
-      c("dataset_name", "language", "form"),
-      aliases,
-      "data_id"
+    inner_join(redivis_children, by = "child_id") |>
+    select(-child_id)
+  if (nrow(aliases)) {
+    redivis_admins <- translate_dataset_keys(
+      redivis_admins, aliases, "to_manifest", origin_substrings = FALSE
     )
+  }
 
   harm_linked <- harm_admins |>
-    left_join(children, by = CHILD_KEY_COLS) |>
     left_join(
       redivis_admins,
       by = c(
-        "child_id", "dataset_name", "language", "form", "age", "date_of_test"
-      )
+        "dataset_name", "dataset_origin_name", "language", "form",
+        "study_internal_id", "age", "date_of_test"
+      ),
+      multiple = "first"
     )
 
   n_unmatched <- sum(is.na(harm_linked$data_id))
@@ -487,7 +534,9 @@ merge_with_existing <- function(
   registry$children <- coerce_keys(registry$children)
 
   if (mode == "complete") {
-    discrepancies <- log_merge_discrepancies(existing, new_parts, manifest_dataset, registry)
+    discrepancies <- log_merge_discrepancies(
+      existing, new_parts, manifest_dataset, registry, aliases
+    )
     message(
       "Complete mode: rebuilding ", nrow(manifest_dataset),
       " manifest dataset(s); export will not retain other Redivis rows"
@@ -620,10 +669,8 @@ merge_with_existing <- function(
   }
 
   # --- children ---
-  ch_reg <- registry$children |>
-    coerce_keys() |>
-    select(any_of(c(CHILD_KEY_COLS, "child_id"))) |>
-    alias_normalize_id_map(CHILD_KEY_COLS, aliases, "child_id")
+  ch_norm <- normalize_child_id_map(coerce_keys(registry$children), aliases)
+  ch_reg <- ch_norm$map
   max_ch <- max(c(0L, existing$children$child_id, ch_reg$child_id), na.rm = TRUE)
 
   alloc_ch <- allocate_ids(
@@ -846,7 +893,8 @@ merge_with_existing <- function(
     discrepancies = discrepancies,
     mode = mode,
     datasets_imported = datasets_new |>
-      select(dataset_name, dataset_origin_name, language, form)
+      select(dataset_name, dataset_origin_name, language, form),
+    retired_child_ids = ch_norm$retired
   )
 }
 

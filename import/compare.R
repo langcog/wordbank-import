@@ -67,7 +67,9 @@ translate_dataset_keys <- function(
 translate_origin_name <- function(origin, aliases, direction) {
   if (length(origin) == 0L || nrow(aliases) == 0L) return(origin)
   out <- origin
-  rows <- aliases |> filter(field %in% ALIAS_FIELDS)
+  # Whole-field origin renames are applied by translate_dataset_keys(); as
+  # substrings they would corrupt names that contain them (A -> A_WG -> A_WG_WS).
+  rows <- aliases |> filter(field %in% setdiff(ALIAS_FIELDS, "dataset_origin_name"))
   if (direction == "to_redivis") {
     from <- rows$manifest_value
     to <- rows$redivis_value
@@ -228,6 +230,24 @@ match_manifest_to_redivis <- function(manifest_dataset, redivis_datasets, aliase
     map(seq_len(nrow(remaining)), \(i) {
       m <- remaining[i, ]
       lookup <- translate_dataset_keys(m, aliases, "to_redivis")
+      # Redivis may hold only some fields under legacy names, so also try the
+      # untranslated keys. One manifest origin may stand for several Redivis
+      # origins (one per form); try each and let `form` pick the match.
+      lookup <- bind_rows(lookup, m) |>
+        select(all_of(DATASET_KEY_COLS)) |>
+        distinct()
+      cands <- aliases |>
+        filter(
+          field == "dataset_origin_name",
+          manifest_value == m$dataset_origin_name
+        ) |>
+        pull(redivis_value)
+      if (length(cands)) {
+        lookup <- lookup |>
+          select(-dataset_origin_name) |>
+          distinct() |>
+          cross_join(tibble(dataset_origin_name = cands))
+      }
       hit <- redivis_keys |>
         inner_join(lookup, by = DATASET_KEY_COLS)
       if (nrow(hit) == 0L) return(NULL)

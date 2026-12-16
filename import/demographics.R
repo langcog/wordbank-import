@@ -592,8 +592,8 @@ write_demog_mismatches <- function(mismatches, path = "export/demog_mismatch.csv
 
 #' Canonicalize demographics for children seen in more than one form of the
 #' same origin dataset (e.g. Marchman_TL2 WG + WS). Manifest groups are split by
-#' form, so the per-group pass never compares WG with WS. A disagreement there
-#' would otherwise give one child two child_ids. Same rules as
+#' form, so the per-group pass never compares WG with WS. Forms that share a
+#' dataset_origin_name share one child_id per study_internal_id. Same rules as
 #' `canonicalize_administration_demographics()`.
 #'
 #' @return List with updated `new_parts` and the cross-form `mismatches`.
@@ -635,9 +635,14 @@ canonicalize_cross_form_demographics <- function(new_parts, stop_on_fail = TRUE)
   child_hit <- child_key(children) %in% child_key(multi)
   canon_demo <- admins[hit, ] |>
     distinct(dataset_origin_name, study_internal_id, across(all_of(CHILD_DEMO_COLS)))
+  # Same child across forms: combine non-demographic fields (date_of_birth,
+  # birth_weight, ...) rather than keeping whichever form came first.
   fixed <- children[child_hit, ] |>
-    distinct(dataset_origin_name, study_internal_id, .keep_all = TRUE) |>
     select(-all_of(CHILD_DEMO_COLS)) |>
+    summarise(
+      across(everything(), first_non_na),
+      .by = c(dataset_origin_name, study_internal_id)
+    ) |>
     left_join(canon_demo, by = c("dataset_origin_name", "study_internal_id"))
   new_parts$children <- bind_rows(children[!child_hit, ], fixed) |>
     select(all_of(names(children))) |>

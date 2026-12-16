@@ -101,6 +101,7 @@ merged <- merge_with_existing(
   aliases = dataset_aliases
 )
 save_registry(merged$registry, here("id_registry.rds"))
+write_retired_child_ids(merged$retired_child_ids, OUT_EXPORT)
 validate_merged(
   merged$tables,
   item_response_export_dir = RESP_EXPORT

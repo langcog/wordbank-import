@@ -791,6 +791,7 @@ load_ingested_manifest <- function(
   out$new_parts <- cross$new_parts
   out$demog_mismatches <- cross$mismatches
   if (nrow(cross$mismatches) > 0L) write_demog_mismatches(cross$mismatches)
+  check_cross_origin_study_ids(out$new_parts$administrations)
   out$item_response_sources <- item_response_sources_from_groups(groups, out_harm)
   out$new_parts$items <- dedupe_items(out$new_parts$items)
   out$new_parts$instrument <- build_instrument_table(manifest, out$new_parts$items)
@@ -846,6 +847,7 @@ ingest_all_manifest <- function(
   out <- combine_ingest_results(results)
   cross <- canonicalize_cross_form_demographics(out$new_parts, stop_on_demog_conflict)
   out$new_parts <- cross$new_parts
+  check_cross_origin_study_ids(out$new_parts$administrations)
   if (!is.null(out_harm)) {
     out$item_response_sources <- item_response_sources_from_groups(groups, out_harm)
   } else {

@@ -683,3 +683,70 @@ validate_merged <- function(
           nrow(datasets), " datasets")
   invisible()
 }
+
+#' Compare children whose study_internal_id recurs across dataset_origin_names
+#' within one dataset_name + language. A study_internal_id names one child only
+#' within its dataset_origin_name, so overlapping IDs across origins should be
+#' different children. Pairs whose sex and birth_order agree almost always look
+#' like the same children under two origin names; give them one origin name in
+#' datasets.csv (after confirming with the contributor).
+#'
+#' @return Tibble with one row per origin pair, written to `path`.
+check_cross_origin_study_ids <- function(
+    administrations,
+    min_shared = 10L,
+    same_rate = 0.95,
+    different_rate = 0.8,
+    path = file.path("export", "cross_origin_study_ids.csv")
+) {
+  kids <- administrations |>
+    mutate(study_internal_id = as.character(study_internal_id)) |>
+    summarise(
+      across(c(sex, birth_order), \(x) first_non_na(as.character(x))),
+      .by = c(dataset_name, language, dataset_origin_name, study_internal_id)
+    )
+  pairs <- kids |>
+    inner_join(
+      kids,
+      by = c("dataset_name", "language", "study_internal_id"),
+      suffix = c("_a", "_b"),
+      relationship = "many-to-many"
+    ) |>
+    filter(dataset_origin_name_a < dataset_origin_name_b) |>
+    summarise(
+      n_shared = n(),
+      n_compared = sum(!is.na(sex_a) & !is.na(sex_b)) +
+        sum(!is.na(birth_order_a) & !is.na(birth_order_b)),
+      n_agree = sum(sex_a == sex_b, na.rm = TRUE) +
+        sum(birth_order_a == birth_order_b, na.rm = TRUE),
+      .by = c(dataset_name, language, dataset_origin_name_a, dataset_origin_name_b)
+    ) |>
+    mutate(
+      agree_rate = if_else(n_compared > 0L, n_agree / n_compared, NA_real_),
+      verdict = case_when(
+        n_shared < min_shared | n_compared < min_shared ~ "unclear",
+        agree_rate >= same_rate ~ "likely_same_children",
+        agree_rate <= different_rate ~ "likely_different_children",
+        .default = "unclear"
+      )
+    ) |>
+    arrange(dataset_name, language, desc(n_shared))
+
+  if (nrow(pairs) == 0L) {
+    if (file.exists(path)) unlink(path)
+    return(invisible(pairs))
+  }
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  write_csv(pairs, path, na = "")
+  flagged <- pairs |> filter(verdict != "likely_different_children")
+  if (nrow(flagged)) {
+    same <- flagged |> filter(verdict == "likely_same_children")
+    warning(
+      nrow(flagged), " dataset_origin_name pair(s) share study_internal_ids but ",
+      "are not clearly different children (", nrow(same),
+      " look like the same children under two origin names); see ", path,
+      call. = FALSE
+    )
+  }
+  invisible(pairs)
+}
